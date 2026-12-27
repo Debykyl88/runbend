@@ -24,7 +24,7 @@ Try **50% → 75%** on macOS in the [demo](https://chidori31.github.io/runbend/)
 | [Halve the macOS job](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50) | 2m 57s | 2m 38s |
 | [Halve both macOS and Windows](https://chidori31.github.io/runbend/#demo=vite&job=161260266265,161260266313&cut=50) | 4m 35s | 2m 57s |
 
-These are simulations using [recorded timings](src/input/sample.json). [Reproduce the numbers](docs/field-notes.md).
+These are simulations using [recorded timings](src/input/sample.json). [Try all four job combinations](https://chidori31.github.io/runbend/98-seconds/) or [reproduce the numbers](docs/field-notes.md).
 
 ## Try your own run
 

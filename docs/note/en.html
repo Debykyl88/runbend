@@ -1,0 +1,32 @@
+<h2>Which clock are we watching?</h2>
+<p>In <a href="https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1">this Vite run</a>, six test jobs could run in parallel. The last check started three seconds after all six finished and took four more seconds. To predict the finish, take the latest test result and add seven seconds.</p>
+<p>Windows ran for 197 seconds. Cut 98 seconds from that job and the runner is free sooner. But macOS still finishes at 6:09, so the final check ends at <strong>6:16</strong> either way.</p>
+<h2>Why a 177-second cut saves 158</h2>
+<p>The macOS job started 15 seconds into the run and took 354 seconds. Halve it and it ends at second 192. Windows still finishes at second 211. That leaves a <strong>19-second wait</strong> that even faster macOS tests cannot touch.</p>
+<table>
+  <caption>Estimated finish, in seconds</caption>
+  <thead><tr><th scope="col">Change</th><th scope="col">Last test + 7s</th><th scope="col">CI</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Original</th><td>369 + 7</td><td>6:16</td></tr>
+    <tr><th scope="row">Halve Windows</th><td>369 + 7</td><td>6:16</td></tr>
+    <tr><th scope="row">Halve macOS</th><td>211 + 7</td><td>3:38</td></tr>
+    <tr><th scope="row">Halve both</th><td>192 + 7</td><td>3:19</td></tr>
+  </tbody>
+</table>
+<p>Try <a href="https://chidori31.github.io/runbend/#demo=vite&amp;job=161260266265&amp;cut=75">cutting macOS by 75%</a>. The finish stays at 3:38. If you have time for one more change, look at Windows.</p>
+<h2>What would it take to finish in four minutes?</h2>
+<p>You need to save 136 seconds. One <a href="https://chidori31.github.io/runbend/#demo=vite&amp;target=4m">minimum plan</a> takes 133 seconds off macOS and three off <code>Get changed files</code>. Those three seconds count because every test waits for that job. Try locking it under <strong>Keep jobs fixed</strong> and see where the work moves.</p>
+<figure class="video">
+  <video controls playsinline muted preload="none" poster="../preview.png" aria-label="Runbend walkthrough, silent" aria-describedby="steps" src="replay.mp4"></video>
+  <figcaption id="steps">19 seconds, no audio. The replay compares Windows and macOS, tries a 75% cut, then finds a four-minute plan.</figcaption>
+</figure>
+<h2>Before changing your workflow</h2>
+<p>Check where the time went. On <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/action.md#what-happened-on-runbends-first-build">Runbend’s own first build</a>, the macOS job started after 605 seconds and ran for just 21. Halving it would save only ten seconds. Here, investigate runner availability first.</p>
+<p>Runbend preserves recorded start delays and gaps between jobs. It rounds cuts down to whole seconds and minimizes total job seconds. Queueing, cache hits, cost and engineering effort can all change the decision. Compare several runs before committing to a fix.</p>
+<div class="invite">
+  <h2>Which job would you change?</h2>
+  <p>Open <strong>Load run</strong>, paste a completed public GitHub Actions run and try your first guess. If the result surprises you, use <strong>Export → Copy scenario link</strong> and <a href="https://github.com/chidori31/runbend/discussions/1">share a public example</a>. Keep private data out of the discussion.</p>
+  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Try your own run ↗</a><a href="https://github.com/chidori31/runbend/releases/tag/v0.1.0">Offline viewer &amp; CLI</a></div>
+  <p class="star">Found a useful change? <a href="https://github.com/chidori31/runbend">Star Runbend on GitHub</a> to help other maintainers find it.</p>
+</div>
+<p class="source">Figures come from <a href="https://github.com/chidori31/runbend/blob/v0.1.0/src/input/sample.json">one recorded attempt</a>. All changes are simulated. <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/field-notes.md">Reproduce this example or compare GitHub CLI, Ruff and uv.</a></p>

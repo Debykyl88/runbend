@@ -72,6 +72,31 @@ try {
     return path;
   };
 
+  for (const language of ['', 'ru/']) {
+    await page.goto(new URL(`98-seconds/${language}index.html`, here).href);
+    await page.evaluate(() => document.fonts.ready);
+    await widths();
+    await audit();
+    const active = page.locator('.result:visible');
+    assert.equal(await active.locator('dd').first().innerText(), '6:16');
+    for (const [option, finish, cut, saved] of [
+      ['original', '6:16', 0, 0],
+      ['windows', '6:16', 98, 0],
+      ['mac', '3:38', 177, 158],
+      ['both', '3:19', 275, 177],
+    ]) {
+      await page.locator(`label[for="${option}"]`).click();
+      const values = await active.locator('dd').allInnerTexts();
+      assert.deepEqual(
+        [values[0], Number.parseInt(values[1], 10), Number.parseInt(values[2], 10)],
+        [finish, cut, saved],
+      );
+      assert.match(
+        await active.locator('a').getAttribute('href'),
+        /^https:\/\/chidori31\.github\.io\/runbend\/#demo=vite&job=/,
+      );
+    }
+  }
   await page.goto(here);
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator('.lane').count(), 9);

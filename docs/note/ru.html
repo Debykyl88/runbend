@@ -1,0 +1,32 @@
+<h2>Что именно мы ускорили?</h2>
+<p>В <a href="https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1">этом запуске Vite</a> шесть задач с тестами шли параллельно. Через три секунды после завершения последней задачи началась финальная проверка. Она заняла ещё четыре секунды. Чтобы узнать время сборки, к моменту завершения последних тестов прибавим семь секунд.</p>
+<p>Тесты Windows заняли 197 секунд. Если убрать 98 из них, машина освободится раньше. Но тесты macOS по-прежнему идут до отметки 6:09, поэтому вся сборка в обоих случаях закончится через <strong>6 минут 16 секунд</strong>.</p>
+<h2>Почему 177 секунд дают выигрыш в 158</h2>
+<p>Тесты macOS начались на 15-й секунде и заняли 354 секунды. Если сократить их длительность вдвое, они закончатся на 192-й секунде. Тесты Windows завершатся на 211-й. Эти <strong>19 секунд</strong> придётся ждать, даже если удастся ещё сильнее ускорить macOS.</p>
+<table>
+  <caption>Расчётное время сборки</caption>
+  <thead><tr><th scope="col">Сценарий</th><th scope="col">Тесты + 7 с</th><th scope="col">CI</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Исходно</th><td>369 + 7</td><td>6:16</td></tr>
+    <tr><th scope="row">Windows вдвое быстрее</th><td>369 + 7</td><td>6:16</td></tr>
+    <tr><th scope="row">macOS вдвое быстрее</th><td>211 + 7</td><td>3:38</td></tr>
+    <tr><th scope="row">Ускорили обе</th><td>192 + 7</td><td>3:19</td></tr>
+  </tbody>
+</table>
+<p>Попробуйте <a href="https://chidori31.github.io/runbend/#demo=vite&amp;job=161260266265&amp;cut=75">сократить тесты macOS на 75%</a>. Время сборки останется тем же — 3:38. Если есть силы ещё на одну оптимизацию, теперь стоит посмотреть на Windows.</p>
+<h2>Как уложиться в четыре минуты</h2>
+<p>Нужно выиграть 136 секунд. <a href="https://chidori31.github.io/runbend/#demo=vite&amp;target=4m">Один из оптимальных планов</a> сокращает тесты macOS на 133 секунды и задачу <code>Get changed files</code> на три секунды. Эту задачу ждут все шесть веток тестирования. Зафиксируйте её в разделе <strong>Keep jobs fixed</strong> и посмотрите, откуда придётся взять эти три секунды.</p>
+<figure class="video">
+  <video controls playsinline muted preload="none" poster="../../preview.png" aria-label="Демонстрация Runbend без звука" aria-describedby="steps" src="../replay.mp4"></video>
+  <figcaption id="steps">19 секунд, без звука. Сравниваем тесты Windows и macOS, сокращаем тесты macOS на 75% и ищем план на четыре минуты.</figcaption>
+</figure>
+<h2>Что проверить перед изменением CI</h2>
+<p>При <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/action.md#what-happened-on-runbends-first-build">первой сборке самого Runbend</a> тесты macOS начались через 605 секунд и заняли всего 21 секунду. Ускорив их вдвое, мы выиграли бы лишь десять секунд. Здесь сначала стоит проверить, были ли свободные машины для запуска тестов.</p>
+<p>Runbend сохраняет задержки старта и промежутки между задачами, округляет сокращения вниз до целых секунд и минимизирует их сумму. Реальные очереди, кеш, стоимость машин и трудозатраты могут изменить вывод. Сравните несколько запусков, прежде чем менять процесс сборки.</p>
+<div class="invite">
+  <h2>С какой задачи вы бы начали?</h2>
+  <p>Выберите <strong>Load run</strong>, вставьте ссылку на завершённый публичный запуск GitHub Actions и проверьте свою догадку. Если результат удивит, скопируйте ссылку через <strong>Export → Copy scenario link</strong> и <a href="https://github.com/chidori31/runbend/discussions/1">поделитесь примером</a>. Оставляйте в обсуждении только публичные данные.</p>
+  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Проверить свою сборку ↗</a><a href="https://github.com/chidori31/runbend/releases/tag/v0.1.0">Скачать HTML и CLI</a></div>
+  <p class="star">Если разбор помог выбрать задачу, <a href="https://github.com/chidori31/runbend">поставьте Runbend звезду на GitHub</a>. Так его легче найти другим разработчикам.</p>
+</div>
+<p class="source">Основа расчётов — <a href="https://github.com/chidori31/runbend/blob/v0.1.0/src/input/sample.json">один сохранённый запуск</a>. Все изменения смоделированы. <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/field-notes.md">Как повторить расчёты и сравнить с GitHub CLI, Ruff и uv.</a></p>

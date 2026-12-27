@@ -21,7 +21,7 @@ Runbend воспроизводит завершённый запуск CI. Вы 
 | [Тесты macOS](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50) | 2 мин 57 с | 2 мин 38 с |
 | [Тесты macOS и Windows](https://chidori31.github.io/runbend/#demo=vite&job=161260266265,161260266313&cut=50) | 4 мин 35 с | 2 мин 57 с |
 
-Все значения рассчитаны по [сохранённым данным](src/input/sample.json) одного запуска.
+Все значения рассчитаны по [сохранённым данным](src/input/sample.json) одного запуска. [Сравнить четыре варианта на интерактивном графике](https://chidori31.github.io/runbend/98-seconds/ru/).
 
 ## Как проверить свой проект
 
