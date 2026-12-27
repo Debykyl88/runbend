@@ -19,10 +19,10 @@ Try **50% → 75%** on macOS in the [demo](https://chidori31.github.io/runbend/)
 
 | Experiment on the same run | Total job time cut | Elapsed time saved |
 | --- | ---: | ---: |
-| Halve the Windows job | 1m 38s | 0s |
-| Halve `Test serve` in six jobs | 2m 52s | 51s |
-| Halve the macOS job | 2m 57s | 2m 38s |
-| Halve both macOS and Windows | 4m 35s | 2m 57s |
+| [Halve the Windows job](https://chidori31.github.io/runbend/#demo=vite&job=161260266313&cut=50) | 1m 38s | 0s |
+| [Halve `Test serve` in six jobs](https://chidori31.github.io/runbend/#demo=vite&step=Test+serve&cut=50) | 2m 52s | 51s |
+| [Halve the macOS job](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50) | 2m 57s | 2m 38s |
+| [Halve both macOS and Windows](https://chidori31.github.io/runbend/#demo=vite&job=161260266265,161260266313&cut=50) | 4m 35s | 2m 57s |
 
 These are simulations using [recorded timings](src/input/sample.json). [Reproduce the numbers](docs/field-notes.md).
 
@@ -30,10 +30,12 @@ These are simulations using [recorded timings](src/input/sample.json). [Reproduc
 
 1. Open [Runbend](https://chidori31.github.io/runbend/), choose **Load run** and paste a completed public GitHub Actions run URL.
 2. Click a row. Try an entire job, one step, or the same step across a matrix.
-3. Switch to **Target time**. Enter a goal like `4:00` and lock jobs you can't shorten.
-4. Copy Markdown into a pull request or export a [PNG](docs/preview.png), a JSON snapshot or a standalone interactive HTML file.
+3. Switch to **Target time**. Enter a goal like [`4:00`](https://chidori31.github.io/runbend/#demo=vite&target=4m) and lock jobs you can't shorten.
+4. Choose **Export → Copy scenario link** to share an experiment on a public run. Or copy Markdown into a pull request and attach a [PNG](docs/preview.png), a JSON snapshot or a standalone HTML file.
 
 The viewer runs in your browser. Public URLs go directly to GitHub's API. Local files stay on your machine. No sign-in, tracking, server or API key is needed for the demo.
+
+Shared links contain the public attempt and experiment settings, including a selected step name. Recipients choose whether to fetch the run from GitHub. Local imports have no link export. Save interactive HTML to preserve a run after it expires.
 
 ### Command line
 

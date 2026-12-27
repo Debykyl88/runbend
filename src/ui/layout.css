@@ -211,6 +211,7 @@ dialog::backdrop {
   font: inherit;
 }
 .dialog-body p {
+  overflow-wrap: anywhere;
   margin: 12px 0;
   color: #b2b7c1;
   font-size: 14px;

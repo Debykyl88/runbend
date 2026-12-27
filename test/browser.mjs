@@ -78,6 +78,30 @@ try {
   assert.equal(await text('.saved-metric strong'), '2m 38s');
   await widths();
   await audit();
+  await page.goto(`${here}#demo=vite&job=161260266313&cut=50`);
+  await page.locator('#insight').getByText(/macOS/).waitFor();
+  assert.equal(await text('.saved-metric strong'), '0s');
+  await action('export');
+  await page.locator('[data-action="link"]').waitFor();
+  await audit();
+  // Clipboard permission may be unavailable in standalone HTML.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await action('link');
+  assert.equal(
+    await page.locator('#markdown').inputValue(),
+    'https://chidori31.github.io/runbend/#demo=vite&job=161260266313&cut=50',
+  );
+  await action('close');
+  await page.goto(`${here}#demo=vite&target=4m`);
+  await page.locator('.plan-summary').waitFor();
+  assert.equal(await text('.plan-summary strong'), '2m 16s');
+  await page.goto(`${here}#run=vitejs/vite/52150544006/1&job=161260266313&cut=50`);
+  await page.locator('#shared-form').waitFor();
+  assert.match(await text('#shared-form'), /vitejs\/vite\/actions\/runs\/52150544006\/attempts\/1/);
+  assert.deepEqual(external, []);
+  await audit();
+  await action('close');
+  await action('example');
   await page.locator('#cut').press('Home');
   assert.equal(await text('.saved-metric strong'), '0s');
   await page.locator('#cut').press('End');
@@ -125,7 +149,7 @@ try {
   assert.equal(snapshot.jobs.length, 9);
   const html = await download('html');
   const time = await text('.run-metric');
-  await page.goto(pathToFileURL(html).href);
+  await page.goto(`${pathToFileURL(html).href}#demo=vite&job=161260266313&cut=50`);
   assert.deepEqual(errors, []);
   assert.equal(await text('.run-metric'), time);
   assert.match(await text('.locks'), /1 fixed/);
@@ -154,6 +178,9 @@ try {
   await page.locator('#modal').waitFor({ state: 'hidden' });
   assert.equal(await text('h1'), unsafe);
   assert.equal(await page.locator('img').count(), 0);
+  await action('export');
+  assert.equal(await page.locator('[data-action="link"]').count(), 0);
+  await action('close');
   await page.locator('#filter').fill('Job 12 ');
   assert.equal(await page.locator('.lane').count(), 1);
   await page.locator('#filter').clear();
@@ -174,7 +201,7 @@ try {
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
   process.stdout.write(
-    'Offline viewer passed: scenarios, local files, HTML/JSON exports, responsive layout and axe checks.\n',
+    'Offline viewer passed scenarios, sharing, local files, HTML/JSON exports, responsive layout and axe checks.\n',
   );
 } finally {
   await browser.close();

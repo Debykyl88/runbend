@@ -48,4 +48,14 @@ The trigger can access a privileged context. Keep the report job read-only. Do n
 
 To try the Action on demand in this repository, use the [manual workflow](../.github/workflows/report.yml). The committed [action bundle](../action/index.mjs) is compiled from [TypeScript](../src/action.ts) and checked for drift in CI.
 
+## What happened on Runbend's first build?
+
+Our [first CI run](https://github.com/chidori31/runbend/actions/runs/52174922958) took 647 seconds. The macOS job started 605 seconds into the run and ran for 21 seconds. The [Action report](https://github.com/chidori31/runbend/actions/runs/52176219049) and CLI both estimated **637 seconds** after cutting that job by 50%. The 605-second delay stays in the model. In this case, investigate runner availability before tuning the tests.
+
+[Replay the same public attempt](https://chidori31.github.io/runbend/#run=chidori31/runbend/52174922958/1&job=161338536758&cut=50) while GitHub retains it, or use the CLI.
+
+```sh
+node runbend.mjs https://github.com/chidori31/runbend/actions/runs/52174922958/attempts/1 --job 161338536758 --percent 50
+```
+
 [Back to Runbend](../README.md)

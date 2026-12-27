@@ -48,7 +48,7 @@ test('the offline viewer reopens a plan including fixed jobs', () => {
   s.mode = 'target';
   s.locked = [s.graph.nodes[0].job.id];
   s.update();
-  const next = new Session(s.graph, false, s.result.experiment);
+  const next = new Session(s.graph, 'local', s.result.experiment);
   assert.equal(next.result.plan?.minimum, 136);
   assert.match(page(next).value, /1 fixed/);
   next.deadline = 1;
@@ -62,11 +62,21 @@ test('the offline viewer reopens a plan including fixed jobs', () => {
 });
 
 test('the step scenario and loader are available without signing in', () => {
-  const session = new Session(example().graph, false, { kind: 'step', name: 'Test serve', percent: 50 });
+  const session = new Session(example().graph, 'local', {
+    kind: 'step',
+    name: 'Test serve',
+    percent: 50,
+  });
   assert.equal(session.allSteps, true);
   assert.equal(session.result.projection.workSaved, 172);
-  for (const view of [header(), loader(), loader(true), method(), exportPanel(), page(session)]) {
+  for (const view of [header(), loader(), loader(true), method(), exportPanel(session), page(session)]) {
     assert.ok(view.value.length > 100);
     assert.doesNotMatch(view.value, /type="password"/);
   }
+});
+
+test('a zero-saving Windows cut points to macOS rather than a small shared setup job', () => {
+  const session = example({ kind: 'jobs', ids: ['161260266313'], percent: 50 });
+  assert.equal(session.result.projection.saved, 0);
+  assert.match(page(session).value, /macOS<\/b> is still on the critical path/);
 });

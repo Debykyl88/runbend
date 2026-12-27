@@ -127,12 +127,22 @@ export function explanation(s: Session) {
   if (!p.workSaved)
     return html`<strong>Original timing</strong><p>Increase the cut or choose a longer step to see a change in whole seconds.</p>`;
   if (!p.saved) {
-    const blocker = s.graph.nodes.find((_, i) => !p.times[i].slack && !p.times[i].cut);
-    return html`<strong>The finish stays put</strong><p>${blocker ? html`<b>${compact(blocker.job.name)}</b> still holds the critical path.` : 'Another branch still determines the finish.'} This frees job time only.</p>`;
+    // A small common prerequisite may come first in topological order. Prefer
+    // an unchanged critical job with the largest measured single-job opportunity.
+    const blocker = s.suggestions.find(({ job }) => {
+      const i = s.graph.index.get(job.id);
+      return i !== undefined && !p.times[i].slack && !p.times[i].cut;
+    });
+    return html`<strong>The finish stays put</strong><p>${blocker ? html`<b>${compact(blocker.job.name)}</b> is still on the critical path.` : 'Another branch still determines the finish.'} This frees job time only.</p>`;
   }
-  if (joined.length)
+  if (joined.length) {
+    const one = p.times.filter((t) => t.cut > 0).length === 1;
+    const note = one
+      ? `The last ${duration(during)} of cuts save no extra elapsed time.`
+      : `Of the ${duration(p.workSaved)} removed across jobs, ${duration(p.saved)} moves the finish earlier.`;
     return html`<strong>${during ? 'A new bottleneck' : 'A new tie'}</strong>
-    <p><b>${compact(joined[0].job.name)}</b> now sits on the critical path. ${during ? `The last ${duration(during)} of cuts save no extra elapsed time.` : 'Shortening just one branch may no longer help.'}</p>`;
+    <p><b>${compact(joined[0].job.name)}</b> now sits on the critical path. ${during ? note : 'Shortening just one branch may no longer help.'}</p>`;
+  }
   if (during)
     return html`<strong>Some work runs in parallel</strong><p>Only ${duration(p.saved)} of the ${duration(p.workSaved)} cut moves the finish. The remaining ${duration(during)} reduces total job time.</p>`;
   return html`<strong>Every second counts here</strong><p>All ${duration(p.saved)} of this cut moves the finish earlier. The critical path is still the same.</p>`;

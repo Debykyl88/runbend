@@ -3,7 +3,8 @@ import { fileLimit, parseJSON, read } from '../input/read.ts';
 import { markdown, parseTime } from '../report.ts';
 import { card } from './card.ts';
 import { get, html, render } from './html.ts';
-import { combine, dialog, exportPanel, header, loader, method, page, stage } from './page.ts';
+import { combine, dialog, exportPanel, header, loader, method, page, sharedRun, stage } from './page.ts';
+import { readScenario, type Scenario, scenarioLink } from './share.ts';
 import { example, Session } from './state.ts';
 import { chart, explanation, metrics } from './timeline.ts';
 
@@ -13,11 +14,9 @@ const toast = get('#toast');
 let pending: AbortController | undefined;
 let timer = 0;
 
-function start() {
-  const seed = JSON.parse(get('#seed').textContent ?? '{}');
-  return seed.run ? new Session(read(seed.run), false, seed.experiment) : example();
-}
-let s = start();
+const seed = JSON.parse(get('#seed').textContent ?? '{}');
+const invitations = new WeakMap<HTMLFormElement, Scenario>();
+let s = seed.run ? new Session(read(seed.run), 'local', seed.experiment) : example();
 render(get('#nav'), header());
 render(root, page(s));
 
@@ -38,8 +37,11 @@ function show(content: ReturnType<typeof html>, focus?: string) {
   if (focus) get(focus, modal).focus();
 }
 
-function load(next: Session) {
+function load(next: Session, fromLink = false) {
   s = next;
+  if (!fromLink && /^#(demo|run)=/.test(location.hash) && location.protocol === 'https:') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   if (modal.open) modal.close();
   render(root, page(s));
   window.scrollTo(0, 0);
@@ -96,16 +98,16 @@ function standalone() {
   return `<!doctype html>\n${doc.outerHTML}`;
 }
 
-async function copy() {
-  const text = markdown(s.graph, s.result);
+async function copy(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text);
-    notify('Markdown report copied');
+    if (modal.open) modal.close();
+    notify(`${label} copied`);
   } catch {
     show(
       dialog(
-        'Copy report',
-        html`<textarea id="markdown" aria-label="Markdown report" rows="12" readonly>${text}</textarea>`,
+        `Copy ${label.toLowerCase()}`,
+        html`<textarea id="markdown" aria-label="${label}" rows="8" readonly>${text}</textarea>`,
       ),
     );
     get<HTMLTextAreaElement>('#markdown').select();
@@ -146,7 +148,7 @@ document.addEventListener('click', (event) => {
         show(method());
         break;
       case 'export':
-        show(exportPanel());
+        show(exportPanel(s));
         break;
       case 'combine':
         show(combine(s));
@@ -162,8 +164,13 @@ document.addEventListener('click', (event) => {
         load(example());
         break;
       case 'copy':
-        void copy();
+        void copy(markdown(s.graph, s.result), 'Markdown report');
         break;
+      case 'link': {
+        const url = scenarioLink(s);
+        if (url) void copy(url, 'Scenario link');
+        break;
+      }
       case 'json':
         exportFile('json', JSON.stringify(s.graph.run, null, 2));
         break;
@@ -290,9 +297,10 @@ async function importRun(form: HTMLFormElement) {
   submit.textContent = 'Reading run…';
   try {
     let next: Session;
-    if (form.id === 'url-form') {
-      const url = get<HTMLInputElement>('#url').value;
-      next = new Session(await fetchRun(url, { signal: request.signal }));
+    const invite = invitations.get(form);
+    if (form.id === 'url-form' || invite) {
+      const url = invite?.source ?? get<HTMLInputElement>('#url').value;
+      next = new Session(await fetchRun(url, { signal: request.signal }), 'public', invite?.experiment);
     } else {
       const jobs = get<HTMLInputElement>('#jobs-file').files?.[0];
       const yaml = get<HTMLInputElement>('#yaml-file').files?.[0];
@@ -301,7 +309,7 @@ async function importRun(form: HTMLFormElement) {
       const raw = parseJSON(await readFile(jobs, fileLimit));
       next = new Session(read(raw, { workflow }));
     }
-    if (!request.signal.aborted && modal.open) load(next);
+    if (!request.signal.aborted && modal.open) load(next, Boolean(invite));
   } catch (error) {
     if (!request.signal.aborted && modal.open) inputError(error);
   } finally {
@@ -333,7 +341,29 @@ document.addEventListener('submit', (event) => {
     s.ids = ids;
     modal.close();
     refresh('#cut');
-  } else if (form.id === 'file-form' || form.id === 'url-form') {
+  } else if (form.id === 'file-form' || form.id === 'url-form' || invitations.has(form)) {
     void importRun(form);
   }
 });
+
+function openScenario() {
+  try {
+    const scenario = readScenario(location.hash);
+    if (!scenario) return;
+    if (scenario.source === 'vite') {
+      load(example(scenario.experiment), true);
+    } else {
+      show(sharedRun(scenario));
+      invitations.set(get<HTMLFormElement>('#shared-form'), scenario);
+    }
+  } catch (error) {
+    inputError(error);
+  }
+}
+
+// Exported offline reports always open the embedded run. A URL fragment cannot
+// override the file or trigger any request to a remote repository.
+if (!seed.run) {
+  openScenario();
+  window.addEventListener('hashchange', openScenario);
+}

@@ -44,7 +44,7 @@ export function parseTime(value: string): number {
   return total;
 }
 
-export function summary(result: Result): string {
+export function summary(result: Pick<Result, 'experiment'>): string {
   const e = result.experiment;
   if (e.kind === 'target')
     return `Finish by ${duration(e.deadline)} with at most ${e.cap}% off each eligible job${e.locked?.length ? ` (${e.locked.length} locked)` : ''}`;

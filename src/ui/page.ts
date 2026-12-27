@@ -1,8 +1,9 @@
 import { reference } from '../input/url.ts';
-import { assumption, models, project } from '../report.ts';
+import { assumption, models, project, summary } from '../report.ts';
 import { controls, ideas } from './controls.ts';
 import { html } from './html.ts';
 import { icon, mark } from './icons.ts';
+import type { Scenario } from './share.ts';
 import type { Session } from './state.ts';
 import { metrics, timeline } from './timeline.ts';
 
@@ -30,7 +31,7 @@ export function page(s: Session) {
     <div class="run-meta">
       <div class="run-name">
         <h1>${ref ? html`<span>${owner}</span><span class="slash">/</span>${repo}` : run.title}</h1>
-        ${s.demo && html`<span class="badge">Example run</span>`}
+        ${s.origin === 'demo' && html`<span class="badge">Example run</span>`}
       </div>
       <div class="metadata">
         <span>${icon('branch', 14)}${ref ? run.title : 'Local snapshot'}</span>
@@ -130,11 +131,29 @@ export function method() {
   );
 }
 
-export function exportPanel() {
+export function sharedRun(scenario: Scenario) {
+  return dialog(
+    'Replay a shared scenario',
+    html`<form id="shared-form">
+      <p>${summary(scenario)}</p>
+      <code>${scenario.source}</code>
+      <p>Load the public attempt and workflow definition directly from GitHub. No token is sent. The run may expire.</p>
+      <div class="dialog-error" role="alert"></div>
+      <button class="btn primary" type="submit">Load from GitHub ${icon('arrow')}</button>
+    </form>`,
+  );
+}
+
+export function exportPanel(s: Session) {
   return dialog(
     'Export this run',
     html`<div class="guide-copy">
-    <p>Downloads can include job and step names. Check them before sharing a private workflow.</p>
+    ${
+      s.origin !== 'local'
+        ? html`<button class="btn" type="button" data-action="link">${icon('link')}Copy scenario link</button>
+    <p>${s.origin === 'demo' ? 'Open this exact Vite experiment with the built-in timings.' : 'Includes the public attempt and your settings, including any selected step name. Viewers choose whether to load it from GitHub.'}</p>`
+        : html`<p>Downloads can include job and step names. Check them before sharing a private workflow.</p>`
+    }
     <button class="btn" type="button" data-action="png">${icon('chart')}PNG comparison</button>
     <p>Save a 1280 × 640 chart for a pull request or discussion.</p>
     <button class="btn primary" type="button" data-action="html">${icon('download')}Interactive HTML</button>

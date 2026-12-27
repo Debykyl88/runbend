@@ -4,13 +4,15 @@ import { type Projection, rank, replay, stepCuts } from '../core/replay.ts';
 import { read } from '../input/read.ts';
 import sample from '../input/sample.json' with { type: 'json' };
 
-export function example() {
-  return new Session(read(sample), true);
+export function example(experiment?: Experiment) {
+  return new Session(read(sample), 'demo', experiment);
 }
+
+export type Origin = 'demo' | 'public' | 'local';
 
 export class Session {
   readonly graph: Graph;
-  readonly demo: boolean;
+  readonly origin: Origin;
   readonly base: Projection;
   readonly order: number[];
   readonly suggestions: ReturnType<typeof rank>;
@@ -28,9 +30,9 @@ export class Session {
   search = '';
   result: Result;
 
-  constructor(graph: Graph, demo = false, experiment?: Experiment) {
+  constructor(graph: Graph, origin: Origin = 'local', experiment?: Experiment) {
     this.graph = graph;
-    this.demo = demo;
+    this.origin = origin;
     this.order = graph.nodes
       .map((_, i) => i)
       .sort((a, b) => graph.nodes[a].job.start - graph.nodes[b].job.start);
@@ -38,7 +40,7 @@ export class Session {
     this.suggestions = rank(graph);
     this.groups = stepIdeas(graph);
     const best = this.suggestions[0].job.id;
-    this.deadline = demo ? 240 : Math.max(1, Math.floor(graph.baseline * 0.8));
+    this.deadline = origin === 'demo' ? 240 : Math.max(1, Math.floor(graph.baseline * 0.8));
     this.selected = best;
     this.ids = [best];
     const current = experiment ?? { kind: 'jobs', ids: [best], percent: 50 };
@@ -118,7 +120,7 @@ export class Session {
   }
 
   reset() {
-    return new Session(this.graph, this.demo, suggest(this.graph));
+    return new Session(this.graph, this.origin, suggest(this.graph));
   }
 }
 
