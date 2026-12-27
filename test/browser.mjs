@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const channel = process.env.PLAYWRIGHT_CHANNEL;
+const browser = await chromium.launch({ channel: channel || undefined });
+const axe = await readFile(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+
+try {
+  const context = await browser.newContext({ offline: true, viewport: { width: 1366, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  const external = [];
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('request', (req) => {
+    if (req.url().startsWith('http')) external.push(req.url());
+  });
+  const action = (name) => page.locator(`[data-action="${name}"]`).first().click();
+  const text = (selector) => page.locator(selector).innerText();
+  const here = new URL('../dist/site/index.html', import.meta.url).href;
+  const audit = async () => {
+    if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(axe);
+    const violations = await page.evaluate(async () => {
+      const results = await window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      });
+      return results.violations.map((v) => [v.id, v.nodes.slice(0, 4).map((n) => n.target)]);
+    });
+    assert.deepEqual(violations, []);
+  };
+  const upload = async (content) => {
+    await action('load');
+    await action('local');
+    await page
+      .locator('#jobs-file')
+      .setInputFiles({ name: 'run.json', mimeType: 'application/json', buffer: Buffer.from(content) });
+    await page.locator('#file-form button[type=submit]').click();
+  };
+  const widths = async () => {
+    for (const width of [320, 375, 430, 700, 768, 931, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const issues = await page.evaluate(() => {
+        const issues = [];
+        if (document.documentElement.scrollWidth > innerWidth) issues.push('horizontal overflow');
+        const axis = [...document.querySelectorAll('.scale span, .axis-end')]
+          .map((e) => {
+            const r = new Range();
+            r.selectNodeContents(e);
+            return r.getBoundingClientRect();
+          })
+          .filter((r) => r.width > 0);
+        if (axis.some((r, i) => i > 0 && r.left < axis[i - 1].right)) issues.push('overlapping ticks');
+        return issues;
+      });
+      assert.deepEqual(issues, [], `layout at ${width}px: ${issues.join(', ')}`);
+    }
+  };
+  const download = async (kind) => {
+    await action('export');
+    const capture = page.waitForEvent('download');
+    await action(kind);
+    const item = await capture;
+    assert.equal(item.suggestedFilename(), `runbend.${kind}`);
+    const path = resolve('test-results', item.suggestedFilename());
+    await item.saveAs(path);
+    return path;
+  };
+
+  await page.goto(here);
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.locator('.lane').count(), 9);
+  assert.equal(await text('.saved-metric strong'), '2m 38s');
+  await widths();
+  await audit();
+  await page.locator('#cut').press('Home');
+  assert.equal(await text('.saved-metric strong'), '0s');
+  await page.locator('#cut').press('End');
+  assert.equal(await text('.saved-metric strong'), '2m 38s');
+  assert.equal(await text('.work-metric strong'), '5m 54s');
+  await page.locator('.preset').nth(2).click();
+  await page.locator('#scope').selectOption('0');
+  await page.locator('#all-steps').check();
+  assert.equal(await text('.work-metric strong'), '2m 52s');
+  assert.equal(await text('.saved-metric strong'), '51s');
+  await action('critical');
+  assert.equal(await page.locator('.lane').count(), 3);
+  await action('critical');
+  await page.locator('.lane-pick').nth(2).click();
+  assert.equal(await text('.saved-metric strong'), '0s');
+  await page
+    .locator('.lane-pick')
+    .nth(3)
+    .click({ modifiers: ['Shift'] });
+  assert.equal(await text('.saved-metric strong'), '2m 57s');
+  await action('combine');
+  await page.locator('.job-list input:checked').first().uncheck();
+  await page.locator('#combine button[type=submit]').click();
+  await action('reset');
+  await action('target');
+  assert.match(await text('.plan-summary'), /2m 16s/);
+  await action('locks');
+  await page.locator('#locks input').first().check();
+  await page.locator('#locks button[type=submit]').click();
+  assert.equal(await page.locator('.plan-list>div').count(), 1);
+  await page.locator('#deadline').fill('bad');
+  await page.locator('#deadline').press('Enter');
+  assert.match(await text('#goal-error'), /whole seconds/);
+  await page.locator('#deadline').fill('3m');
+  await page.locator('#goal button[type=submit]').click();
+  assert.match(await text('.plan-summary'), /out of reach/);
+  await action('earliest');
+  assert.match(await text('.plan-summary'), /minimum total cut/);
+  await audit();
+  const png = await readFile(await download('png'));
+  assert.equal(png.readUInt32BE(16), 1280);
+  assert.equal(png.readUInt32BE(20), 640);
+  const json = await download('json');
+  const snapshot = JSON.parse(await readFile(json, 'utf8'));
+  assert.equal(snapshot.jobs.length, 9);
+  const html = await download('html');
+  const time = await text('.run-metric');
+  await page.goto(pathToFileURL(html).href);
+  assert.deepEqual(errors, []);
+  assert.equal(await text('.run-metric'), time);
+  assert.match(await text('.locks'), /1 fixed/);
+
+  await action('load');
+  await page.locator('#url').fill('https://example.org/');
+  await page.locator('#url-form button[type=submit]').click();
+  await page.getByText('Paste a GitHub Actions run URL', { exact: false }).waitFor();
+  await page.keyboard.press('Escape');
+  await upload('{');
+  await page.getByText('Invalid JSON.', { exact: false }).waitFor();
+  await page.keyboard.press('Escape');
+  const unsafe = '</script><img src=x onerror=alert(1)> & " $&';
+  const big = {
+    format: 'runbend/v1',
+    title: unsafe,
+    model: 'manual',
+    jobs: Array.from({ length: 18 }, (_, i) => ({
+      id: `j${i}`,
+      name: `Job ${i} ${unsafe}`,
+      start: i * 10,
+      duration: 7680 + i * 300,
+    })),
+  };
+  await upload(JSON.stringify(big));
+  await page.locator('#modal').waitFor({ state: 'hidden' });
+  assert.equal(await text('h1'), unsafe);
+  assert.equal(await page.locator('img').count(), 0);
+  await page.locator('#filter').fill('Job 12 ');
+  assert.equal(await page.locator('.lane').count(), 1);
+  await page.locator('#filter').clear();
+  await widths();
+  const withData = await download('html');
+  await page.goto(pathToFileURL(withData).href);
+  assert.deepEqual(errors, []);
+  assert.equal(await text('h1'), unsafe);
+  assert.equal(await page.locator('img').count(), 0);
+  await action('example');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.lane-pick').nth(3).click();
+  assert.ok(
+    await page.locator('#cut').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1),
+  );
+  assert.ok(await page.locator('.saved-metric').evaluate((el) => el.getBoundingClientRect().top >= -1));
+  await audit();
+  assert.deepEqual(external, []);
+  assert.deepEqual(errors, []);
+  process.stdout.write(
+    'Offline viewer passed: scenarios, local files, HTML/JSON exports, responsive layout and axe checks.\n',
+  );
+} finally {
+  await browser.close();
+}

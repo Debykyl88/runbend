@@ -1,0 +1,161 @@
+import { reference } from '../input/url.ts';
+import { assumption, models, project } from '../report.ts';
+import { controls, ideas } from './controls.ts';
+import { html } from './html.ts';
+import { icon, mark } from './icons.ts';
+import type { Session } from './state.ts';
+import { metrics, timeline } from './timeline.ts';
+
+export function header() {
+  return html`<div class="wrap nav">
+    <div class="brand">${mark()}Runbend<span>GitHub Actions simulator</span></div>
+    <div class="nav-links">
+      <button class="plain" data-action="method">${icon('info', 16)}<span>How it works</span></button>
+      <a class="btn star" href="${project}" target="_blank" rel="noopener noreferrer">${icon('star', 16)}GitHub</a>
+      <button type="button" class="btn primary" data-action="load">${icon('add', 17)}Load run</button>
+    </div>
+  </div>`;
+}
+
+export function stage(s: Session) {
+  return html`<div class="board">${timeline(s)}${controls(s)}</div>`;
+}
+
+export function page(s: Session) {
+  const { run, nodes } = s.graph;
+  const ref = run.source ? reference(run.source) : undefined;
+  const [owner, repo] = ref?.repo.split('/') ?? [];
+  const count = nodes.reduce((total, n) => total + n.parents.length, 0);
+  return html`<div class="run-head">
+    <div class="run-meta">
+      <div class="run-name">
+        <h1>${ref ? html`<span>${owner}</span><span class="slash">/</span>${repo}` : run.title}</h1>
+        ${s.demo && html`<span class="badge">Example run</span>`}
+      </div>
+      <div class="metadata">
+        <span>${icon('branch', 14)}${ref ? run.title : 'Local snapshot'}</span>
+        ${run.source && ref && html`<i>·</i><a href="${run.source}" target="_blank" rel="noopener noreferrer">#${ref.id}${icon('external', 12)}</a>`}
+        <i>·</i><button type="button" data-action="details" class="model ${run.model === 'partial' || run.model === 'fixed' ? 'caution' : ''}">${models[run.model]}${icon('info', 13)}</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" data-action="copy" id="copy">${icon('copy', 15)}Copy report</button>
+      <button type="button" class="btn" data-action="export" title="Save an interactive HTML report or timing snapshot">${icon('download', 16)}Export</button>
+    </div>
+  </div>
+  ${
+    (run.model === 'fixed' || run.model === 'partial') &&
+    html`<div class="notice">${icon('info')}<span>${run.model === 'fixed' ? 'Jobs keep their original start times.' : 'Some dependencies are unknown. Estimates use the links that could be matched.'}</span>
+    <button class="text-btn" data-action="details">Inspect model</button></div>`
+  }
+  <div id="simulation">
+    <section id="metrics" aria-label="Time comparison" aria-live="polite">${metrics(s)}</section>
+    <div id="stage">${stage(s)}</div>
+  </div>
+  <details id="details"><summary>${icon('branch')}Timing model <span>${count} links · ${run.skipped} skipped${run.notes.length ? ` · ${run.notes.length} notes` : ''}</span>${icon('down')}</summary>
+    <div class="details-body"><p>${models[run.model]}. ${assumption} The finish is the last timed job. All cuts are rounded down to whole seconds.</p>
+      ${run.notes.map((note) => html`<p>${note}</p>`)}
+      <div class="dependencies">${s.order.map((i) => {
+        const { job, parents, gap } = nodes[i];
+        const head = parents
+          .slice(0, 8)
+          .map((p) => nodes[p].job.name)
+          .join(', ');
+        const rest = parents.length > 8 ? ` and ${parents.length - 8} more` : '';
+        return html`<div><b>${job.name}</b><span>${parents.length ? `After ${head}${rest} + ${gap}s` : `Fixed start at +${gap}s`}</span></div>`;
+      })}</div>
+    </div>
+  </details>
+  ${ideas(s)}
+  <footer>
+    <span>${icon('pulse', 17)}Computed in your browser</span>
+    <div><button data-action="example">Example</button><button data-action="method">Method</button>
+      <a href="${project}/blob/main/docs/cli.md" target="_blank" rel="noreferrer">CLI</a>
+      <a href="${project}/issues" target="_blank" rel="noreferrer">Feedback ${icon('external', 12)}</a>
+    </div>
+  </footer>`;
+}
+
+export function dialog(title: string, body: ReturnType<typeof html>) {
+  return html`<div class="dialog-body"><header><h2 id="dialog-title">${title}</h2>
+    <button class="square" type="button" data-action="close" aria-label="Close dialog">${icon('close', 18)}</button>
+  </header>${body}</div>`;
+}
+
+export function loader(local = false) {
+  return dialog(
+    'Load a workflow run',
+    html`
+    <div class="switch" role="group" aria-label="Data source">
+      <button type="button" data-action="url" aria-pressed="${local ? 'false' : 'true'}">${icon('link')}Public URL</button>
+      <button type="button" data-action="local" aria-pressed="${local ? 'true' : 'false'}">${icon('file')}Local file</button>
+    </div>
+    ${
+      local
+        ? html`<form id="file-form">
+      <label>Jobs JSON or Runbend snapshot<input type="file" id="jobs-file" accept=".json,application/json" required/></label>
+      <label>Workflow YAML <small>Optional for jobs JSON</small><input type="file" id="yaml-file" accept=".yaml,.yml"/></label>
+      <p>Files stay in this tab. Without a workflow, raw jobs use fixed starts. Snapshots include dependencies.</p>
+      <details><summary>Export a run with GitHub CLI</summary>
+        <p>Replace OWNER, REPO, ID and the attempt number. Use the workflow YAML at the matching revision.</p>
+        <code>gh api --paginate --slurp repos/OWNER/REPO/actions/runs/ID/attempts/1/jobs &gt; jobs.json</code>
+      </details>
+      <div class="dialog-error" role="alert"></div><button class="btn primary" type="submit">Import files ${icon('arrow')}</button>
+    </form>`
+        : html`<form id="url-form">
+      <label>GitHub Actions run URL<input id="url" type="url" placeholder="https://github.com/owner/repo/actions/runs/…" required autocomplete="off" spellcheck="false"/></label>
+      <p>Use a completed public run. Your browser requests timing data and workflow YAML directly from GitHub. No token needed.</p>
+      <p>For a private repository, use <button type="button" data-action="local" class="text-btn">local files</button> or the <a href="${project}/blob/main/docs/cli.md" target="_blank" rel="noreferrer">CLI</a>.</p>
+      <div class="dialog-error" role="alert"></div><button class="btn primary" type="submit">Analyze run ${icon('arrow')}</button>
+    </form>`
+    }
+    <button class="text-btn" type="button" data-action="example">Open the Vite example</button>`,
+  );
+}
+
+export function method() {
+  return dialog(
+    'How Runbend works',
+    html`<div class="guide-copy">
+    <h3>Try a shorter job</h3>
+    <p>Choose a timeline row, then shorten the job or a step. Shift-click more rows to test a group. The dashed line marks the new finish. Diamonds mark jobs with no slack left.</p>
+    <h3>Why the two savings differ</h3>
+    <p>Total job time adds the work of every runner. Elapsed time follows the last job to finish. A parallel branch can take over when you speed up a slow job.</p>
+    <h3>Work backwards from a deadline</h3>
+    <p>Target time finds a plan with the smallest sum of job cuts under your cap. A second has the same weight in any job. Several equally good plans can exist.</p>
+    <h3>What stays fixed</h3>
+    <p>GitHub job names are matched to <code>needs</code> in the workflow at the reported head SHA. Root starts and the gap after the latest parent stay fixed. Queues, cache effects, approval delays and runner capacity can change in a real run.</p>
+    <a href="${project}/blob/main/docs/solver.md" target="_blank" rel="noreferrer">Read the solver notes ${icon('external', 14)}</a>
+  </div>`,
+  );
+}
+
+export function exportPanel() {
+  return dialog(
+    'Export this run',
+    html`<div class="guide-copy">
+    <p>Downloads can include job and step names. Check them before sharing a private workflow.</p>
+    <button class="btn" type="button" data-action="png">${icon('chart')}PNG comparison</button>
+    <p>Save a 1280 × 640 chart for a pull request or discussion.</p>
+    <button class="btn primary" type="button" data-action="html">${icon('download')}Interactive HTML</button>
+    <p>Open the current experiment offline in a browser.</p>
+    <button class="btn" type="button" data-action="json">${icon('file')}Timing snapshot</button>
+    <p>Reuse the original run in the CLI or viewer. Excludes scenario changes.</p>
+    <div class="dialog-error" role="alert"></div></div>`,
+  );
+}
+
+export function combine(s: Session, locks = false) {
+  const checked = locks ? s.locked : s.ids;
+  return dialog(
+    locks ? 'Keep jobs fixed' : 'Combine jobs',
+    html`<form id="${locks ? 'locks' : 'combine'}">
+    <p>${locks ? 'Keep the duration of checked jobs unchanged. They can still start earlier if a dependency finishes sooner.' : 'Apply the same percentage to every selected job.'}</p>
+    <div class="job-list">${s.order.map((i) => {
+      const j = s.graph.nodes[i].job;
+      return html`<label class="check"><input type="checkbox" name="job" value="${j.id}" ${checked.includes(j.id) ? 'checked' : ''}/>${j.name}</label>`;
+    })}</div>
+    <div class="dialog-error" role="alert"></div><button class="btn primary" type="submit">${locks ? 'Update plan' : 'Apply to jobs'}</button>
+  </form>`,
+  );
+}
