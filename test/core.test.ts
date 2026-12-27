@@ -129,7 +129,7 @@ test('random small DAGs match exhaustive enumeration for every deadline', () => 
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return Math.floor((seed / 4294967296) * n);
   }
-  const cases = 220;
+  const cases = 600;
   for (let trial = 0; trial < cases; trial++) {
     const n = 1 + random(6);
     const cap = [25, 50, 75, 100][random(4)];
@@ -143,6 +143,7 @@ test('random small DAGs match exhaustive enumeration for every deadline', () => 
       jobs.push(job(String(i), start, 1 + random(4), ...parents.map((p) => p.id)));
     }
     const graph = compile(run(...jobs.slice().reverse()));
+    const locked = trial % 2 ? jobs.filter(() => random(4) === 0).map((j) => j.id) : [];
     const optimal = new Array<number>(graph.baseline + 1).fill(Number.POSITIVE_INFINITY);
     const ends: number[] = [];
     function enumerate(i: number, price: number) {
@@ -153,7 +154,8 @@ test('random small DAGs match exhaustive enumeration for every deadline', () => 
       }
       const j = jobs[i];
       const start = gaps[i] + Math.max(0, ...j.needs.map((id) => ends[Number(id)]));
-      for (let cut = 0; cut <= Math.floor((j.duration * cap) / 100); cut++) {
+      const max = locked.includes(j.id) ? 0 : Math.floor((j.duration * cap) / 100);
+      for (let cut = 0; cut <= max; cut++) {
         ends[i] = start + j.duration - cut;
         enumerate(i + 1, price + cut);
       }
@@ -162,7 +164,8 @@ test('random small DAGs match exhaustive enumeration for every deadline', () => 
     let best = Number.POSITIVE_INFINITY;
     for (let t = 0; t <= graph.baseline; t++) {
       best = Math.min(best, optimal[t]);
-      const plan = target(graph, t, cap);
+      const plan = target(graph, t, cap, locked);
+      for (const id of locked) assert.equal(plan.cuts.get(id) ?? 0, 0);
       assert.equal(plan.feasible, Number.isFinite(best));
       if (plan.feasible) {
         assert.equal(plan.minimum, best);

@@ -89,9 +89,13 @@ function augment(net: Arc[][], time: number[], deadline: number): number {
  * Inverse of replay. Minimize total seconds removed subject to one finish
  * deadline and a uniform per-job percentage cap. See docs/solver.md.
  */
-export function target(graph: Graph, deadline: number, cap = 50): Plan {
+export function target(graph: Graph, deadline: number, cap = 50, locked: readonly string[] = []): Plan {
   if (!seconds(deadline)) throw new Error('Target must be a nonnegative whole number of seconds.');
   const maxCuts = new Map(graph.nodes.map(({ job }) => [job.id, fraction(job.duration, cap)]));
+  for (const id of locked) {
+    if (!maxCuts.has(id)) throw new Error('Locked job is missing from this run.');
+    maxCuts.set(id, 0);
+  }
   const earliest = replay(graph, maxCuts).elapsed;
   if (deadline < earliest) return { feasible: false, earliest, cuts: maxCuts, minimum: null };
   const cuts = new Map<string, number>();

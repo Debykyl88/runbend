@@ -33,13 +33,16 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "bundle:action": "node scripts/action.mjs",
+    "check:action": "node scripts/action.mjs --check",
     "check": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "node --test \"test/*.test.ts\"",
     "coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test \"test/*.test.ts\"",
     "test:browser": "node test/browser.mjs",
-    "verify": "npm run build && npm run check && npm run lint && npm test",
+    "screenshots": "node scripts/screenshots.mjs",
+    "verify": "npm run build && npm run check && npm run lint && npm run check:action && npm test",
     "prepack": "npm run build"
   },
   "devDependencies": {

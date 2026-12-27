@@ -1,0 +1,41 @@
+name: Runbend CI time simulator
+description: Replay a completed Actions run, try a shorter job or find a minimum total cut for a deadline.
+author: chidori31
+branding:
+  icon: activity
+  color: green
+inputs:
+  run-id:
+    description: Completed workflow run ID in this repository. Defaults to the triggering workflow_run.
+    required: false
+    default: ${{ github.event.workflow_run.id }}
+  attempt:
+    description: Attempt number. Defaults to the latest attempt when omitted.
+    required: false
+  token:
+    description: GitHub token with actions read and contents read access.
+    required: false
+    default: ${{ github.token }}
+  target:
+    description: Optional elapsed time goal such as 4m30s. Without a target, try the best individual job.
+    required: false
+  percent:
+    description: Percentage to cut, or maximum cut per job when using a target.
+    required: false
+    default: '50'
+outputs:
+  observed:
+    description: Observed elapsed seconds.
+  projected:
+    description: Projected elapsed seconds, or earliest possible time if the target is unreachable.
+  saved:
+    description: Projected elapsed seconds saved.
+  work-saved:
+    description: Reduction in total job seconds.
+  model:
+    description: Dependency model used for the calculation.
+  feasible:
+    description: true or false for a target, otherwise n/a.
+runs:
+  using: node24
+  main: action/index.mjs
