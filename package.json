@@ -1,0 +1,56 @@
+{
+  "name": "runbend",
+  "version": "0.1.0",
+  "description": "Replay a GitHub Actions run and find the smallest total job-time cut for a target finish.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Runbend contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chidori31/runbend.git"
+  },
+  "homepage": "https://chidori31.github.io/runbend/",
+  "bugs": {
+    "url": "https://github.com/chidori31/runbend/issues"
+  },
+  "keywords": [
+    "github-actions",
+    "ci",
+    "critical-path",
+    "performance",
+    "simulation",
+    "devtools"
+  ],
+  "bin": {
+    "runbend": "./dist/runbend.mjs"
+  },
+  "files": [
+    "dist/runbend.mjs",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test \"test/*.test.ts\"",
+    "coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test \"test/*.test.ts\"",
+    "test:browser": "node test/browser.mjs",
+    "verify": "npm run build && npm run check && npm run lint && npm test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@fontsource-variable/geist": "6.0.1",
+    "@fontsource-variable/geist-mono": "6.0.1",
+    "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "yaml": "2.9.1"
+  }
+}

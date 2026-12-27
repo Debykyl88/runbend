@@ -1,0 +1,449 @@
+{
+  "format": "runbend/v1",
+  "title": "CI",
+  "model": "needs",
+  "notes": [],
+  "skipped": 1,
+  "jobs": [
+    {
+      "id": "161260201290",
+      "name": "Get changed files",
+      "start": 4,
+      "duration": 7,
+      "needs": [],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 2
+        },
+        {
+          "name": "Get changed files",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161260201732",
+      "name": "Lint: node-26, ubuntu-latest",
+      "start": 9,
+      "duration": 60,
+      "needs": [],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "duration": 2
+        },
+        {
+          "name": "Install pnpm and node 26",
+          "duration": 8
+        },
+        {
+          "name": "Build",
+          "duration": 4
+        },
+        {
+          "name": "Lint",
+          "duration": 3
+        },
+        {
+          "name": "Check formatting",
+          "duration": 1
+        },
+        {
+          "name": "Typecheck",
+          "duration": 10
+        },
+        {
+          "name": "Test docs",
+          "duration": 27
+        },
+        {
+          "name": "Post Install pnpm and node 26",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161260266313",
+      "name": "Build&Test: node-26, windows-latest",
+      "start": 14,
+      "duration": 197,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 8
+        },
+        {
+          "name": "Install pnpm and node 26",
+          "duration": 24
+        },
+        {
+          "name": "(windows) Set Playwright path and Get playwright version",
+          "duration": 1
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 12
+        },
+        {
+          "name": "Install Playwright",
+          "duration": 1
+        },
+        {
+          "name": "Build",
+          "duration": 4
+        },
+        {
+          "name": "Test unit",
+          "duration": 16
+        },
+        {
+          "name": "Test serve",
+          "duration": 52
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 41
+        },
+        {
+          "name": "Test build",
+          "duration": 29
+        },
+        {
+          "name": "Post Install pnpm and node 26",
+          "duration": 1
+        },
+        {
+          "name": "Post Checkout",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161260266265",
+      "name": "Build&Test: node-26, macos-latest",
+      "start": 15,
+      "duration": 354,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 4
+        },
+        {
+          "name": "Install pnpm and node 26",
+          "duration": 34
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 8
+        },
+        {
+          "name": "Install Playwright",
+          "duration": 1
+        },
+        {
+          "name": "Build",
+          "duration": 5
+        },
+        {
+          "name": "Test unit",
+          "duration": 19
+        },
+        {
+          "name": "Test serve",
+          "duration": 102
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 94
+        },
+        {
+          "name": "Test build",
+          "duration": 77
+        },
+        {
+          "name": "Post Cache Playwright's binary",
+          "duration": 1
+        },
+        {
+          "name": "Post Checkout",
+          "duration": 1
+        },
+        {
+          "name": "Complete job",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "161260266239",
+      "name": "Build&Test: node-24, ubuntu-latest",
+      "start": 17,
+      "duration": 133,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 1
+        },
+        {
+          "name": "Install pnpm and node 24",
+          "duration": 12
+        },
+        {
+          "name": "(non-windows) Set Playwright path and Get playwright version",
+          "duration": 1
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 3
+        },
+        {
+          "name": "Install Playwright",
+          "duration": 1
+        },
+        {
+          "name": "Build",
+          "duration": 2
+        },
+        {
+          "name": "Test unit",
+          "duration": 9
+        },
+        {
+          "name": "Test serve",
+          "duration": 42
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 34
+        },
+        {
+          "name": "Test build",
+          "duration": 22
+        },
+        {
+          "name": "Post Checkout",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161260266277",
+      "name": "Build&Test: node-20, ubuntu-latest",
+      "start": 17,
+      "duration": 152,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 2
+        },
+        {
+          "name": "Install pnpm and node 26 for builds",
+          "duration": 9
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 2
+        },
+        {
+          "name": "Install Playwright",
+          "duration": 1
+        },
+        {
+          "name": "Build",
+          "duration": 3
+        },
+        {
+          "name": "Set node version to 20",
+          "duration": 1
+        },
+        {
+          "name": "Test unit",
+          "duration": 11
+        },
+        {
+          "name": "Test serve",
+          "duration": 49
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 39
+        },
+        {
+          "name": "Test build",
+          "duration": 27
+        },
+        {
+          "name": "Post Cache Playwright's binary",
+          "duration": 1
+        },
+        {
+          "name": "Post Install pnpm and node 26 for builds",
+          "duration": 4
+        }
+      ]
+    },
+    {
+      "id": "161260266288",
+      "name": "Build&Test: node-22, ubuntu-latest",
+      "start": 18,
+      "duration": 171,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 1
+        },
+        {
+          "name": "Install pnpm and node 22",
+          "duration": 11
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 5
+        },
+        {
+          "name": "Install Playwright",
+          "duration": 1
+        },
+        {
+          "name": "Build",
+          "duration": 3
+        },
+        {
+          "name": "Test unit",
+          "duration": 14
+        },
+        {
+          "name": "Test serve",
+          "duration": 53
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 44
+        },
+        {
+          "name": "Test build",
+          "duration": 32
+        },
+        {
+          "name": "Post Checkout",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161260266358",
+      "name": "Build&Test: node-26, ubuntu-latest",
+      "start": 19,
+      "duration": 155,
+      "needs": [
+        "161260201290"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration": 1
+        },
+        {
+          "name": "Checkout",
+          "duration": 2
+        },
+        {
+          "name": "Install pnpm and node 26",
+          "duration": 10
+        },
+        {
+          "name": "(non-windows) Set Playwright path and Get playwright version",
+          "duration": 1
+        },
+        {
+          "name": "Cache Playwright's binary",
+          "duration": 5
+        },
+        {
+          "name": "Build",
+          "duration": 3
+        },
+        {
+          "name": "Test unit",
+          "duration": 11
+        },
+        {
+          "name": "Test serve",
+          "duration": 49
+        },
+        {
+          "name": "Test serve (bundled dev)",
+          "duration": 41
+        },
+        {
+          "name": "Test build",
+          "duration": 28
+        },
+        {
+          "name": "Post Checkout",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "id": "161262684379",
+      "name": "Build & Test Passed or Skipped",
+      "start": 372,
+      "duration": 4,
+      "needs": [
+        "161260266313",
+        "161260266265",
+        "161260266239",
+        "161260266277",
+        "161260266288",
+        "161260266358"
+      ],
+      "steps": []
+    }
+  ],
+  "source": "https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1"
+}
