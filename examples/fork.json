@@ -1,0 +1,11 @@
+{
+  "format": "runbend/v1",
+  "title": "Parallel tests",
+  "model": "manual",
+  "jobs": [
+    { "id": "build", "name": "Build", "start": 2, "duration": 30 },
+    { "id": "web", "name": "Web", "start": 34, "duration": 60, "needs": ["build"] },
+    { "id": "api", "name": "API", "start": 34, "duration": 60, "needs": ["build"] },
+    { "id": "ship", "name": "Package", "start": 96, "duration": 10, "needs": ["web", "api"] }
+  ]
+}

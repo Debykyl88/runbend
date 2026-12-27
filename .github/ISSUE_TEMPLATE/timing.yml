@@ -1,0 +1,27 @@
+name: Unexpected timing
+description: A job, dependency or projected finish looks wrong
+title: "[Timing] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a private project, provide a small invented example. Remove tokens, job names, paths, and customer data.
+  - type: textarea
+    id: graph
+    attributes:
+      label: Reproduction
+      description: Public run URL or a minimal runbend/v1 graph with the same timing.
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: Experiment and result
+      description: Include the cut, expected result, observed result and dependency model.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Runbend version and environment
+      placeholder: CLI v0.1.0, Node 24, Linux

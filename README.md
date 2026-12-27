@@ -1,0 +1,68 @@
+# Runbend
+
+**What if your slowest GitHub Actions job took half as long?**
+
+Runbend replays a completed CI run. Shorten a job or step and watch the bottleneck move. Or give it a deadline and get a plan with the smallest total cut in job time.
+
+[**Try the interactive demo →**](https://chidori31.github.io/runbend/) · [Download offline HTML](https://github.com/chidori31/runbend/releases/latest/download/runbend.html) · [CLI](docs/cli.md) · [GitHub Action](docs/action.md) · [По-русски](README.ru.md)
+
+[![CI](https://github.com/chidori31/runbend/actions/workflows/ci.yml/badge.svg)](https://github.com/chidori31/runbend/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-30343b)](LICENSE)
+
+[![Runbend replaying Vite CI. Halving the macOS job moves the finish from 6m 16s to 3m 38s, when Windows takes over.](docs/demo.png)](https://chidori31.github.io/runbend/)
+
+## Where did the last 19 seconds go?
+
+In [one Vite run](https://github.com/vitejs/vite/actions/runs/52150544006), the macOS job took 354 seconds. Halve it and you remove 177 seconds of work. The workflow finishes only **158 seconds earlier**. Windows now finishes last in the test matrix.
+
+Try **50% → 75%** on macOS in the [demo](https://chidori31.github.io/runbend/). The green bar shrinks, but the finish stays at 3m 38s. Shift-click Windows to move it again.
+
+| Experiment on the same run | Total job time cut | Elapsed time saved |
+| --- | ---: | ---: |
+| Halve the Windows job | 1m 38s | 0s |
+| Halve `Test serve` in six jobs | 2m 52s | 51s |
+| Halve the macOS job | 2m 57s | 2m 38s |
+| Halve both macOS and Windows | 4m 35s | 2m 57s |
+
+These are simulations using [recorded timings](src/input/sample.json). [Reproduce the numbers](docs/field-notes.md).
+
+## Try your own run
+
+1. Open [Runbend](https://chidori31.github.io/runbend/), choose **Load run** and paste a completed public GitHub Actions run URL.
+2. Click a row. Try an entire job, one step, or the same step across a matrix.
+3. Switch to **Target time**. Enter a goal like `4:00` and lock jobs you can't shorten.
+4. Copy Markdown into a pull request or export a [PNG](docs/preview.png), a JSON snapshot or a standalone interactive HTML file.
+
+The viewer runs in your browser. Public URLs go directly to GitHub's API. Local files stay on your machine. No sign-in, tracking, server or API key is needed for the demo.
+
+### Command line
+
+Download [runbend.mjs](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs) and run it with Node.js 22.18+.
+
+```sh
+node runbend.mjs --demo
+node runbend.mjs --demo --target 4m --lock "Get changed files"
+node runbend.mjs --demo --step "Test serve" --percent 50 --markdown
+```
+
+For private repositories, the CLI can use an existing `GH_TOKEN` or `GITHUB_TOKEN` with explicit `--auth`. Keep private reports out of public issues.
+
+```sh
+node runbend.mjs "$RUN_URL" --auth --html report.html
+```
+
+[CLI and local import guide](docs/cli.md) · [Snapshot format](docs/snapshot.md)
+
+### GitHub Actions
+
+Add a [read-only report workflow](docs/action.md) to see a timing estimate in a job summary after CI. Runbend reads timings and workflow definitions. It does not check out or execute the analyzed code.
+
+## How it works
+
+The viewer matches jobs to `needs` in workflow YAML, keeps observed gaps fixed and replays the dependency graph in topological order. Missing or ambiguous links are labeled. Open **Timing model** to check the assumptions.
+
+The deadline solver uses a network flow formulation of the project time–cost tradeoff. It checks every feasible plan against a lower bound and replays it. The tests compare the solver with exhaustive search on 600 small generated graphs.
+
+**What the estimate means.** A second has the same weight in any job. Real engineering effort, billing, cache effects, runner contention and required-check settings can differ. The finish is the last timed job of one attempt. Validate changes on several real runs.
+
+[Solver and proof](docs/solver.md) · [Field notes](docs/field-notes.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

@@ -1,0 +1,40 @@
+name: Analyze a completed run
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID in this repository
+        type: string
+        required: true
+      target:
+        description: Optional finish time, e.g. 2m30s
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: timing
+        with:
+          run-id: ${{ inputs.run_id }}
+          target: ${{ inputs.target }}
+      - name: Check published numeric outputs
+        env:
+          BEFORE: ${{ steps.timing.outputs.observed }}
+          AFTER: ${{ steps.timing.outputs.projected }}
+          SAVED: ${{ steps.timing.outputs.saved }}
+        run: |
+          echo "Observed $BEFORE, projected $AFTER, saved $SAVED"
+          test "$BEFORE" -gt 0
+          test "$((BEFORE - AFTER))" -eq "$SAVED"

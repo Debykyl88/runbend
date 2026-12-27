@@ -19,7 +19,7 @@ try {
     Math.ceil(
       (await page.locator('#stage').boundingBox()).y +
         (await page.locator('#stage').boundingBox()).height,
-    ) + 24;
+    ) + 16;
   await page.screenshot({ path: 'docs/demo.png', clip: { x: 0, y: 0, width: 1280, height } });
   await page.locator('[data-action="export"]').click();
   const download = page.waitForEvent('download');
