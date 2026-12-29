@@ -28,7 +28,7 @@ try {
     if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(axe);
     const violations = await page.evaluate(async () => {
       const results = await window.axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
       });
       return results.violations.map((v) => [v.id, v.nodes.slice(0, 4).map((n) => n.target)]);
     });
@@ -117,6 +117,50 @@ try {
     'https://chidori31.github.io/runbend/#demo=vite&job=161260266313&cut=50',
   );
   await action('close');
+  await page.locator('#pin').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#pin').getAttribute('aria-expanded'), 'true');
+  await page.locator('.lane-pick').filter({ hasText: 'macOS' }).click();
+  assert.match(await text('#comparison'), /B finishes 2m 38s earlier/);
+  await action('swap');
+  assert.match(await text('#comparison'), /B finishes 2m 38s later/);
+  assert.equal(await text('.saved-metric strong'), '0s');
+  await action('swap');
+  await page.locator('#cut').press('End');
+  assert.match(await text('#comparison'), /B cuts 4m 16s more job time/);
+  await page.locator('.preset').nth(2).click();
+  await action('copy');
+  assert.match(await page.locator('#markdown').inputValue(), /Runbend comparison/);
+  await action('close');
+  await action('export');
+  await action('link');
+  const pair = new URL(await page.locator('#markdown').inputValue());
+  assert.equal(pair.hash, '#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50');
+  await action('close');
+  await action('pin');
+  assert.equal(await page.locator('#comparison table').count(), 0);
+  await page.goto(`${here}${pair.hash}`);
+  await page.locator('#comparison table').waitFor();
+  await widths();
+  await audit();
+  await page.setViewportSize({ width: 320, height: 670 });
+  await action('review-pin');
+  assert.ok(await page.locator('#swap').evaluate((el) => el === document.activeElement));
+  const swap = await page.locator('#swap').boundingBox();
+  const ribbon = await page.locator('#metrics').boundingBox();
+  assert.ok(swap && ribbon && swap.y >= ribbon.y + ribbon.height && swap.y + swap.height <= 670);
+  await audit();
+  const pairImage = await readFile(await download('png'));
+  assert.equal(pairImage.readUInt32BE(16), 1280);
+  const pairFile = await download('html');
+  await page.goto(pathToFileURL(pairFile).href);
+  assert.match(await text('#comparison'), /B finishes 2m 38s earlier/);
+  await action('export');
+  assert.equal(await page.locator('[data-action="link"]').count(), 0);
+  await action('close');
+  await action('reset');
+  assert.equal(await page.locator('#comparison table').count(), 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${here}#demo=vite&target=4m`);
   await page.locator('.plan-summary').waitFor();
   assert.equal(await text('.plan-summary strong'), '2m 16s');
@@ -209,13 +253,19 @@ try {
   await page.locator('#filter').fill('Job 12 ');
   assert.equal(await page.locator('.lane').count(), 1);
   await page.locator('#filter').clear();
+  await action('pin');
+  await page.locator('.lane-pick').nth(2).click();
+  assert.equal(await page.locator('img').count(), 0);
+  await audit();
   await widths();
   const withData = await download('html');
   await page.goto(pathToFileURL(withData).href);
   assert.deepEqual(errors, []);
   assert.equal(await text('h1'), unsafe);
   assert.equal(await page.locator('img').count(), 0);
+  assert.match(await text('#comparison'), /onerror=alert/);
   await action('example');
+  assert.equal(await page.locator('#comparison table').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.lane-pick').nth(3).click();
   assert.ok(

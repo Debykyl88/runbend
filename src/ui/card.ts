@@ -1,11 +1,11 @@
+import { difference, labelFor } from '../compare.ts';
 import { reference } from '../input/url.ts';
-import { clock, duration, models, summary } from '../report.ts';
+import { clock, compact, duration, models, summary } from '../report.ts';
 import type { Session } from './state.ts';
-import { compact } from './timeline.ts';
 
 /** Draw a portable chart from timing data alone. No remote images or HTML capture. */
 export async function card(s: Session): Promise<Blob> {
-  const { graph, result } = s;
+  const { graph, result, pinned } = s;
   const { projection: p, experiment: e } = result;
   const { run, nodes, baseline } = graph;
   const canvas = document.createElement('canvas');
@@ -72,6 +72,52 @@ export async function card(s: Session): Promise<Blob> {
   label(who, 1228, 51, 18, muted, 450, 655, true);
   ctx.textAlign = 'left';
   rect(52, 79, 1176, 1, '#33363b');
+  if (pinned) {
+    label('Compare two changes', 52, 138, 35, ink, 600);
+    ctx.textAlign = 'right';
+    label(`Observed   ${clock(baseline)}`, 1228, 136, 21, muted, 500, 530, true);
+    const alternatives = [pinned, result];
+    for (const [i, row] of alternatives.entries()) {
+      const { elapsed, workSaved } = row.projection;
+      const y = 172 + i * 156;
+      const color = i ? green : purple;
+      rect(52, y, 1176, 140, '#191b1f', 16);
+      rect(78, y + 22, 38, 38, i ? '#27311f' : '#2c263e', 8);
+      ctx.textAlign = 'center';
+      label(i ? 'B' : 'A', 97, y + 49, 23, color, 650, 34, true);
+      ctx.textAlign = 'left';
+      const name = labelFor(graph, row);
+      ctx.font = '550 23px Geist';
+      if (ctx.measureText(name).width > 595 && name.includes(' + ')) {
+        const split = name.indexOf(' + ');
+        label(name.slice(0, split), 132, y + 34, 21, ink, 550, 595);
+        label(name.slice(split + 1), 132, y + 63, 21, ink, 550, 595);
+      } else {
+        label(name, 132, y + 50, 23, ink, 550, 595);
+      }
+      rect(78, y + 88, 645, 14, '#34373e', 6);
+      if (elapsed) rect(78, y + 88, Math.max(3, (elapsed / baseline) * 645), 14, color, 6);
+      ctx.textAlign = 'right';
+      label(row.plan?.feasible === false ? 'Earliest finish' : 'Finish', 940, y + 47, 19, muted);
+      label(clock(elapsed), 940, y + 102, 32, color, 550, 195, true);
+      label('Job time cut', 1196, y + 47, 19, muted);
+      label(clock(workSaved), 1196, y + 102, 32, ink, 550, 232, true);
+    }
+    ctx.textAlign = 'left';
+    label(difference(pinned, result), 52, 535, 28, ink, 550, 1176);
+    label(
+      `${models[run.model]}  ·  Same run  ·  Estimated with fixed gaps`,
+      52,
+      603,
+      17,
+      muted,
+      440,
+      835,
+    );
+    ctx.textAlign = 'right';
+    label('github.com/chidori31/runbend', 1228, 603, 17, green, 520, 320, true);
+    return png(canvas);
+  }
   label(headline, 52, 134, 34, ink, 560, 1176);
   const values = [
     { x: 52, title: 'Observed', time: baseline },
@@ -160,6 +206,10 @@ export async function card(s: Session): Promise<Blob> {
   );
   ctx.textAlign = 'right';
   label('github.com/chidori31/runbend', 1228, 603, 17, green, 520, 320, true);
+  return png(canvas);
+}
+
+function png(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('PNG export failed.'))),

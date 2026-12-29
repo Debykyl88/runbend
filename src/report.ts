@@ -14,6 +14,13 @@ export const models: Record<Run['model'], string> = {
 export const assumption =
   'Root starts and observed gaps stay fixed. Runner contention and billing are outside the model.';
 
+export function compact(name: string): string {
+  return name
+    .replace(/\bmacos-latest\b/gi, 'macOS')
+    .replace(/\bwindows-latest\b/gi, 'Windows')
+    .replace(/\bubuntu-latest\b/gi, 'Ubuntu');
+}
+
 export function clock(n: number): string {
   const pad = (v: number) => String(v).padStart(2, '0');
   if (n >= 3600) return `${Math.floor(n / 3600)}:${pad(Math.floor(n / 60) % 60)}:${pad(n % 60)}`;
@@ -89,7 +96,7 @@ export function report(graph: Graph, result: Result) {
   };
 }
 
-function md(text: string): string {
+export function md(text: string): string {
   return text
     .replace(/[\r\n]/g, ' ')
     .replaceAll('&', '&amp;')

@@ -1,6 +1,7 @@
 import { html } from './html.ts';
 
 const symbols = {
+  pin: 'm14 3 7 7-2 2-2-1-5 5v4l-8-8h4l5-5-1-2 2-2ZM8 16l-5 5',
   add: 'M12 5v14M5 12h14',
   copy: 'M9 9h11v12H9zM15 5V3H4v12h1',
   close: 'm6 6 12 12M6 18 18 6',

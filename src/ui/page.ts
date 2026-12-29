@@ -1,5 +1,6 @@
 import { reference } from '../input/url.ts';
 import { assumption, models, project, summary } from '../report.ts';
+import { comparison } from './compare.ts';
 import { controls, ideas } from './controls.ts';
 import { html } from './html.ts';
 import { icon, mark } from './icons.ts';
@@ -40,6 +41,7 @@ export function page(s: Session) {
       </div>
     </div>
     <div class="actions">
+      <button class="btn" type="button" data-action="pin" id="pin" aria-expanded="${String(Boolean(s.pinned))}" aria-controls="comparison" title="Keep one result for comparison">${icon('pin', 16)}<span>${s.pinned ? 'Unpin' : 'Pin result'}</span></button>
       <button class="btn" type="button" data-action="copy" id="copy">${icon('copy', 15)}Copy report</button>
       <button type="button" class="btn" data-action="export" title="Save an interactive HTML report or timing snapshot">${icon('download', 16)}Export</button>
     </div>
@@ -51,6 +53,7 @@ export function page(s: Session) {
   }
   <div id="simulation">
     <section id="metrics" aria-label="Time comparison" aria-live="polite">${metrics(s)}</section>
+    <div id="comparison">${comparison(s)}</div>
     <div id="stage">${stage(s)}</div>
   </div>
   <details id="details"><summary>${icon('branch')}Timing model <span>${count} links · ${run.skipped} skipped${run.notes.length ? ` · ${run.notes.length} notes` : ''}</span>${icon('down')}</summary>
@@ -122,6 +125,8 @@ export function method() {
     <p>Choose a timeline row, then shorten the job or a step. Shift-click more rows to test a group. The dashed line marks the new finish. Diamonds mark jobs with no slack left.</p>
     <h3>Why the two savings differ</h3>
     <p>Total job time adds the work of every runner. Elapsed time follows the last job to finish. A parallel branch can take over when you speed up a slow job.</p>
+    <h3>Compare two changes</h3>
+    <p>Pin the first result as A, then try another job, step or target as B. Both start from the recorded run. Swap them to edit A. The report, PNG, scenario link and interactive HTML keep both alternatives. Unpin to return to a single result.</p>
     <h3>Work backwards from a deadline</h3>
     <p>Target time finds a plan with the smallest sum of job cuts under your cap. A second has the same weight in any job. Several equally good plans can exist.</p>
     <h3>What stays fixed</h3>
@@ -135,7 +140,8 @@ export function sharedRun(scenario: Scenario) {
   return dialog(
     'Replay a shared scenario',
     html`<form id="shared-form">
-      <p>${summary(scenario)}</p>
+      ${scenario.pinned && html`<p>Pinned A · ${summary({ experiment: scenario.pinned })}</p>`}
+      <p>${scenario.pinned && 'Current B · '}${summary(scenario)}</p>
       <code>${scenario.source}</code>
       <p>Load the public attempt and workflow definition directly from GitHub. No token is sent. The run may expire.</p>
       <div class="dialog-error" role="alert"></div>
@@ -148,6 +154,7 @@ export function exportPanel(s: Session) {
   return dialog(
     'Export this run',
     html`<div class="guide-copy">
+    ${s.pinned && html`<p>Both A and B are included in the comparison. The JSON snapshot contains only the recorded timings.</p>`}
     ${
       s.origin !== 'local'
         ? html`<button class="btn" type="button" data-action="link">${icon('link')}Copy scenario link</button>
@@ -157,7 +164,7 @@ export function exportPanel(s: Session) {
     <button class="btn" type="button" data-action="png">${icon('chart')}PNG comparison</button>
     <p>Save a 1280 × 640 chart for a pull request or discussion.</p>
     <button class="btn primary" type="button" data-action="html">${icon('download')}Interactive HTML</button>
-    <p>Open the current experiment offline in a browser.</p>
+    <p>Open ${s.pinned ? 'both experiments' : 'the current experiment'} offline in a browser.</p>
     <button class="btn" type="button" data-action="json">${icon('file')}Timing snapshot</button>
     <p>Reuse the original run in the CLI or viewer. Excludes scenario changes.</p>
     <div class="dialog-error" role="alert"></div></div>`,

@@ -1,5 +1,6 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { compareMarkdown, compareReport, compareTerminal } from './compare.ts';
 import { type Experiment, evaluate, suggest } from './core/experiment.ts';
 import type { Graph } from './core/model.ts';
 import { fetchRun } from './input/github.ts';
@@ -19,6 +20,8 @@ Scenarios
   --target TIME        Find a minimum total cut for 4m30s, 4:30 or 270.
   --cap N              Max percentage cut per job for --target, default 50.
   --lock NAME_OR_ID    Keep a job's duration fixed in a plan. Repeatable.
+  --vs                 Compare A and B on one run. Put a scenario on each side.
+                       Example: runbend --demo --step "Test serve" --vs --target 4m
 
 Data and output
   --workflow FILE      Read local YAML to resolve job dependencies.
@@ -71,13 +74,10 @@ export function embed(template: string, data: unknown): string {
   return template.replace(marker, () => marker.replace('{}', () => payload));
 }
 
-export async function cli(
-  args: string[],
-  version: string,
-  viewer: string,
-): Promise<{ code: number; output: string }> {
-  const { values: v, positionals } = parseArgs({
+function parse(args: string[]) {
+  return parseArgs({
     args,
+    tokens: true,
     allowPositionals: true,
     strict: true,
     options: {
@@ -92,17 +92,21 @@ export async function cli(
       target: { type: 'string' },
       cap: { type: 'string' },
       lock: { type: 'string', multiple: true },
+      vs: { type: 'boolean' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
       html: { type: 'string' },
       snapshot: { type: 'string' },
     },
   });
-  if (v.version) return { code: 0, output: version };
-  if (v.help || !args.length) return { code: 0, output: usage };
-  if (positionals.length !== (v.demo ? 0 : 1))
-    throw new Error('Pass --demo or one URL or JSON file. See --help.');
-  if (v.json && v.markdown) throw new Error('Choose one of --json and --markdown.');
+}
+
+type Flags = ReturnType<typeof parse>['values'];
+
+function validateScenario(v: Flags, paired: boolean) {
+  if (paired && !v.job && v.step === undefined && v.target === undefined && v.percent === undefined) {
+    throw new Error('Choose an experiment on each side of --vs.');
+  }
   if (v.target !== undefined && (v.job || v.step !== undefined || v.percent !== undefined)) {
     throw new Error('--target cannot be combined with --job, --step or --percent.');
   }
@@ -110,6 +114,53 @@ export async function cli(
   if (v.target === undefined && v.lock) throw new Error('--lock requires --target.');
   if (v.step !== undefined && (v.job?.length ?? 0) > 1)
     throw new Error('A step can be scoped to one job or all jobs.');
+  percentage(v.percent);
+  percentage(v.cap);
+  if (v.target !== undefined) parseTime(v.target);
+}
+
+function scenario(graph: Graph, v: Flags): Experiment {
+  const ids = [...new Set((v.job ?? []).map((name) => resolveJob(graph, name)))];
+  const percent = percentage(v.percent);
+  if (v.target !== undefined)
+    return {
+      kind: 'target',
+      deadline: parseTime(v.target),
+      cap: percentage(v.cap),
+      locked: [...new Set(v.lock?.map((name) => resolveJob(graph, name)))],
+    };
+  if (v.step !== undefined) return { kind: 'step', id: ids[0], name: v.step, percent };
+  if (ids.length) return { kind: 'jobs', ids, percent };
+  return suggest(graph, percent);
+}
+
+export async function cli(
+  args: string[],
+  version: string,
+  viewer: string,
+): Promise<{ code: number; output: string }> {
+  const { values: v, positionals, tokens } = parse(args);
+  if (v.version) return { code: 0, output: version };
+  if (v.help || !args.length) return { code: 0, output: usage };
+  if (positionals.length !== (v.demo ? 0 : 1))
+    throw new Error('Pass --demo or one URL or JSON file. See --help.');
+  if (v.json && v.markdown) throw new Error('Choose one of --json and --markdown.');
+
+  // Only scenario options change sides. The input, credentials and output files
+  // belong to the whole command. A literal --job=--vs is not a separator.
+  const separators = tokens.filter((t) => t.kind === 'option' && t.name === 'vs');
+  if (separators.length > 1) throw new Error('Use --vs only once.');
+  const split = separators[0]?.index;
+  if (split !== undefined) {
+    for (const key of ['demo', 'workflow', 'html', 'snapshot']) {
+      if (tokens.filter((t) => t.kind === 'option' && t.name === key).length > 1)
+        throw new Error(`Provide --${key} only once for both experiments.`);
+    }
+  }
+  const first = split === undefined ? undefined : parse(args.slice(0, split)).values;
+  const current = split === undefined ? v : parse(args.slice(split + 1)).values;
+  if (first) validateScenario(first, true);
+  validateScenario(current, Boolean(first));
   if (v.demo && v.workflow) throw new Error('The demo already includes resolved dependencies.');
   if (v.workflow === '-' && positionals[0] === '-') throw new Error('Only one input can use stdin.');
   const input = positionals[0] ?? '';
@@ -123,30 +174,20 @@ export async function cli(
     : remote
       ? await fetchRun(input, { token, workflow })
       : read(parseJSON(await local(input)), { workflow });
-  const ids = [...new Set((v.job ?? []).map((name) => resolveJob(graph, name)))];
-  const percent = percentage(v.percent);
-  let experiment: Experiment;
-  if (v.target !== undefined)
-    experiment = {
-      kind: 'target',
-      deadline: parseTime(v.target),
-      cap: percentage(v.cap),
-      locked: [...new Set(v.lock?.map((name) => resolveJob(graph, name)))],
-    };
-  else if (v.step !== undefined) experiment = { kind: 'step', id: ids[0], name: v.step, percent };
-  else if (ids.length) experiment = { kind: 'jobs', ids, percent };
-  else experiment = suggest(graph, percent);
+  const a = first ? evaluate(graph, scenario(graph, first)) : undefined;
+  const experiment = scenario(graph, current);
   const result = evaluate(graph, experiment);
   if (v.html) {
-    const html = embed(viewer, { run: graph.run, experiment });
+    const html = embed(viewer, { run: graph.run, experiment, pinned: a?.experiment });
     await writeFile(v.html, html, { flag: 'wx', mode: 0o600 });
   }
   if (v.snapshot)
     await writeFile(v.snapshot, `${JSON.stringify(graph.run, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  const output = v.json
-    ? JSON.stringify(report(graph, result), null, 2)
-    : v.markdown
-      ? markdown(graph, result)
-      : terminal(graph, result);
-  return { code: result.plan?.feasible === false ? 2 : 0, output };
+  let output: string;
+  if (v.json)
+    output = JSON.stringify(a ? compareReport(graph, a, result) : report(graph, result), null, 2);
+  else if (v.markdown) output = a ? compareMarkdown(graph, a, result) : markdown(graph, result);
+  else output = a ? compareTerminal(graph, a, result) : terminal(graph, result);
+  const unreachable = a?.plan?.feasible === false || result.plan?.feasible === false;
+  return { code: unreachable ? 2 : 0, output };
 }

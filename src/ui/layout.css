@@ -824,6 +824,173 @@ dialog::backdrop {
     font-size: 17px;
   }
 }
+#review-pin[hidden] {
+  display: none;
+}
+#review-pin {
+  margin: 0 auto;
+  padding: 10px 0;
+  min-height: 36px;
+}
+#pin[aria-expanded="true"] {
+  color: var(--iris);
+  border-color: #675a9a;
+  background: #262135;
+}
+.actions {
+  flex-shrink: 0;
+}
+.compare-box {
+  padding: 18px var(--pad) 16px;
+  margin-bottom: 20px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.compare-head h2 {
+  font-size: 15px;
+}
+.compare-head button {
+  min-height: 28px;
+}
+.compare-box table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.compare-box th {
+  font-weight: 480;
+}
+.compare-box thead th {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 4px 0 7px;
+}
+.compare-box th:not(:first-child),
+.compare-box td {
+  text-align: right;
+  width: clamp(110px, 16%, 210px);
+}
+.compare-box tbody tr {
+  border-block: 1px solid var(--line);
+}
+.compare-box td {
+  font: 520 16px var(--mono);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.compare-box tbody th {
+  padding: 11px 0;
+}
+.compare-box th div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.compare-box th b {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  font: 600 14px var(--mono);
+  color: var(--iris);
+  background: #2c263e;
+  border-radius: 6px;
+  flex: none;
+}
+.compare-box tr:nth-child(2) th b {
+  color: var(--lime);
+  background: #27311f;
+}
+.compare-box th small {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 62px;
+}
+.compare-box th span {
+  overflow-wrap: anywhere;
+}
+.compare-box p {
+  margin: 13px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.compare-box .compare-warning {
+  color: var(--amber);
+  margin-top: 6px;
+}
+@media (max-width: 820px) {
+  .run-head {
+    flex-wrap: wrap;
+  }
+  .compare-box th small {
+    display: block;
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 600px) {
+  .compare-box {
+    padding-top: 12px;
+  }
+  .compare-head,
+  .compare-box th div {
+    gap: 7px;
+  }
+  .compare-head h2 {
+    font-size: 14px;
+  }
+  .compare-head .text-btn {
+    font-size: 12px;
+  }
+  .compare-box th div {
+    font-size: 12px;
+    line-height: 1.38;
+  }
+  .compare-box th b {
+    width: 21px;
+    height: 23px;
+    font-size: 12px;
+  }
+  .compare-box thead th,
+  .compare-box th small {
+    font-size: 11px;
+  }
+  .compare-box th:not(:first-child),
+  .compare-box td {
+    width: 22%;
+  }
+  .compare-box td {
+    font-size: 13px;
+    padding-left: 4px;
+  }
+}
+@media (max-width: 410px) {
+  .actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .actions .btn {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .actions .btn svg {
+    display: none;
+  }
+  .compare-box td {
+    font-size: 11px;
+  }
+}
 @media (max-height: 540px) {
   #metrics {
     position: static;

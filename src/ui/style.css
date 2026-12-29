@@ -801,7 +801,7 @@ select:hover {
   border-radius: 4px;
   margin: 0;
   width: 100%;
-  height: 22px;
+  height: 28px;
   cursor: ew-resize;
   background: transparent;
 }

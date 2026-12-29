@@ -1,14 +1,7 @@
-import { clock, duration } from '../report.ts';
+import { clock, compact, duration } from '../report.ts';
 import { html } from './html.ts';
 import { icon } from './icons.ts';
 import type { Session } from './state.ts';
-
-export function compact(name: string): string {
-  return name
-    .replace(/\bmacos-latest\b/gi, 'macOS')
-    .replace(/\bwindows-latest\b/gi, 'Windows')
-    .replace(/\bubuntu-latest\b/gi, 'Ubuntu');
-}
 
 function ticks(total: number) {
   const values: number[] = [0];

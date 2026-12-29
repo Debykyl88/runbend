@@ -4,8 +4,8 @@ import { type Projection, rank, replay, stepCuts } from '../core/replay.ts';
 import { read } from '../input/read.ts';
 import sample from '../input/sample.json' with { type: 'json' };
 
-export function example(experiment?: Experiment) {
-  return new Session(read(sample), 'demo', experiment);
+export function example(experiment?: Experiment, pinned?: Experiment) {
+  return new Session(read(sample), 'demo', experiment, pinned);
 }
 
 export type Origin = 'demo' | 'public' | 'local';
@@ -29,8 +29,9 @@ export class Session {
   critical = false;
   search = '';
   result: Result;
+  pinned?: Result;
 
-  constructor(graph: Graph, origin: Origin = 'local', experiment?: Experiment) {
+  constructor(graph: Graph, origin: Origin = 'local', experiment?: Experiment, pinned?: Experiment) {
     this.graph = graph;
     this.origin = origin;
     this.order = graph.nodes
@@ -45,6 +46,7 @@ export class Session {
     this.ids = [best];
     const current = experiment ?? { kind: 'jobs', ids: [best], percent: 50 };
     this.result = evaluate(graph, current);
+    if (pinned) this.pinned = evaluate(graph, pinned);
     if (current.kind === 'target') {
       this.mode = 'target';
       this.deadline = current.deadline;
@@ -117,6 +119,20 @@ export class Session {
     this.allSteps = true;
     this.percent = 50;
     this.result = evaluate(graph, { kind: 'step', name, percent: 50 });
+  }
+
+  pin() {
+    // Keep an independent snapshot even when the editor modifies a selection.
+    this.pinned = structuredClone(this.result);
+  }
+
+  unpin() {
+    this.pinned = undefined;
+  }
+
+  swap(): Session {
+    if (!this.pinned) return this;
+    return new Session(this.graph, this.origin, this.pinned.experiment, this.result.experiment);
   }
 
   reset() {

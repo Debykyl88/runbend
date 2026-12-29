@@ -1,9 +1,9 @@
 import { stepCuts } from '../core/replay.ts';
-import { clock, duration } from '../report.ts';
+import { clock, compact, duration } from '../report.ts';
 import { html } from './html.ts';
 import { icon } from './icons.ts';
 import type { Session } from './state.ts';
-import { compact, explanation } from './timeline.ts';
+import { explanation } from './timeline.ts';
 
 function localControls(s: Session) {
   const multiple = s.ids.length > 1;
@@ -91,6 +91,7 @@ export function controls(s: Session) {
       <button id="mode-target" type="button" data-action="target" aria-pressed="${s.mode === 'target' ? 'true' : 'false'}">${icon('target', 16)}Target time</button>
     </div>
     ${s.mode === 'experiment' ? localControls(s) : goalControls(s)}
+    <button id="review-pin" class="text-btn" type="button" data-action="review-pin" ${!s.pinned && 'hidden'}>Review A and B ↑</button>
   </aside>`;
 }
 

@@ -6,6 +6,7 @@ import type { Session } from './state.ts';
 export interface Scenario {
   source: string;
   experiment: Experiment;
+  pinned?: Experiment;
 }
 
 const maxLength = 4000;
@@ -26,18 +27,21 @@ export function scenarioLink(s: Session): string | undefined {
     if (!attempt) return;
     params.set('run', `${repo}/${id}/${attempt}`);
   }
-  const e = s.result.experiment;
-  if (e.kind === 'target') {
-    params.set('target', String(e.deadline));
-    params.set('cap', String(e.cap));
-    if (e.locked?.length) params.set('lock', e.locked.join(','));
-  } else {
-    if (e.kind === 'step') {
-      params.set('step', e.name);
-      if (e.id) params.set('job', e.id);
-    } else params.set('job', e.ids.join(','));
-    params.set('cut', String(e.percent));
-  }
+  const put = (e: Experiment, prefix = '') => {
+    if (e.kind === 'target') {
+      params.set(`${prefix}target`, String(e.deadline));
+      params.set(`${prefix}cap`, String(e.cap));
+      if (e.locked?.length) params.set(`${prefix}lock`, e.locked.join(','));
+    } else {
+      if (e.kind === 'step') {
+        params.set(`${prefix}step`, e.name);
+        if (e.id) params.set(`${prefix}job`, e.id);
+      } else params.set(`${prefix}job`, e.ids.join(','));
+      params.set(`${prefix}cut`, String(e.percent));
+    }
+  };
+  put(s.result.experiment);
+  if (s.pinned) put(s.pinned.experiment, 'a_');
   const url = `${website}#${params}`;
   if (url.length > maxLength) throw new Error('This link is too long. Export interactive HTML instead.');
   return url;
@@ -81,27 +85,28 @@ export function readScenario(hash: string): Scenario | undefined {
     source = runURL({ repo: match[1], id: match[2], attempt: Number(match[3]) });
   }
 
-  let experiment: Experiment;
-  const target = take('target');
-  if (target !== undefined) {
-    experiment = {
-      kind: 'target',
-      deadline: parseTime(target),
-      cap: percentage('cap'),
-      locked: ids('lock'),
-    };
-  } else {
-    const jobs = ids('job');
-    const step = take('step');
-    const percent = percentage('cut');
+  const read = (prefix = ''): Experiment => {
+    const target = take(`${prefix}target`);
+    if (target !== undefined) {
+      return {
+        kind: 'target',
+        deadline: parseTime(target),
+        cap: percentage(`${prefix}cap`),
+        locked: ids(`${prefix}lock`),
+      };
+    }
+    const jobs = ids(`${prefix}job`);
+    const step = take(`${prefix}step`);
+    const percent = percentage(`${prefix}cut`);
     if (step) {
       if (jobs.length > 1) invalid();
-      experiment = { kind: 'step', name: step, id: jobs[0], percent };
-    } else {
-      if (!jobs.length) invalid();
-      experiment = { kind: 'jobs', ids: jobs, percent };
+      return { kind: 'step', name: step, id: jobs[0], percent };
     }
-  }
+    if (!jobs.length) invalid();
+    return { kind: 'jobs', ids: jobs, percent };
+  };
+  const experiment = read();
+  const pinned = [...fields.keys()].some((key) => key.startsWith('a_')) ? read('a_') : undefined;
   if (fields.size > 0) invalid();
-  return { source, experiment };
+  return pinned ? { source, experiment, pinned } : { source, experiment };
 }

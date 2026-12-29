@@ -100,6 +100,95 @@ test('offline outputs round-trip and never overwrite an existing report', async 
   assert.match(output, /&#64;/);
 });
 
+test('--vs resolves two scenarios on one graph and reports signed B minus A deltas', async () => {
+  const flags = ['--job', '161260266313', '--vs', '--job', '161260266265'];
+  const pair = JSON.parse((await demo(...flags, '--json')).output);
+  assert.equal(pair.format, 'runbend/comparison-v1');
+  assert.equal(pair.a.source, pair.b.source);
+  assert.equal(pair.a.projected, 376);
+  assert.equal(pair.b.projected, 218);
+  assert.deepEqual(pair.delta, { projected: -158, saved: 158, workSaved: 79 });
+  assert.match((await demo(...flags)).output, /B finishes 2m 38s earlier/);
+  assert.match((await demo('--markdown', ...flags)).output, /Runbend comparison/);
+  assert.equal(JSON.parse((await demo('--json')).output).format, 'runbend/report-v1');
+});
+
+test('percentages, job scopes and locks are independent on either side of --vs', async () => {
+  const result = await demo(
+    '--job',
+    '161260266265',
+    '--step',
+    'Test serve',
+    '--percent',
+    '100',
+    '--vs',
+    '--step',
+    'Test serve',
+    '--json',
+  );
+  const pair = JSON.parse(result.output);
+  assert.equal(pair.a.workSaved, 102);
+  assert.equal(pair.b.workSaved, 172);
+  assert.equal(pair.a.experiment.percent, 100);
+  assert.equal(pair.b.experiment.percent, 50);
+  assert.equal(pair.b.experiment.id, undefined);
+  const failed = ['--target', '3m', '--cap', '25'];
+  const success = ['--target', '4m', '--lock', '161260266313'];
+  for (const flags of [
+    [...failed, '--vs', ...success],
+    [...success, '--vs', ...failed],
+  ]) {
+    const r = await demo(...flags, '--json');
+    assert.equal(r.code, 2);
+    const { a, b } = JSON.parse(r.output);
+    const [pass, fail] = a.target.feasible ? [a, b] : [b, a];
+    assert.equal(pass.target.feasible, true);
+    assert.equal(fail.target.feasible, false);
+    assert.deepEqual(pass.experiment.locked, ['161260266313']);
+    assert.deepEqual(fail.experiment.locked, []);
+  }
+});
+
+test('comparison HTML reopens both experiments and snapshots stay unchanged', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'runbend-compare-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const snap = join(dir, 'timing.json');
+  const html = join(dir, 'pair.html');
+  const flags = ['--step', 'Test serve', '--vs', '--target', '4m'];
+  await demo(...flags, '--snapshot', snap, '--html', html);
+  const file = await readFile(html, 'utf8');
+  const seed = JSON.parse(file.slice(file.indexOf('>') + 1, file.lastIndexOf('<')));
+  assert.equal(seed.pinned.kind, 'step');
+  assert.equal(seed.experiment.deadline, 240);
+  assert.deepEqual(JSON.parse(await readFile(snap, 'utf8')), seed.run);
+  assert.match((await run(snap, ...flags, '--markdown')).output, /A.*Test serve/);
+  await assert.rejects(demo(...flags, '--html', html), /EEXIST/);
+});
+
+test('reject incomplete comparisons and keep literal values distinct from --vs', async (t) => {
+  await assert.rejects(demo('--vs', '--job', 'a'), /each side/);
+  await assert.rejects(demo('--percent', '50', '--vs', '--markdown'), /each side/);
+  await assert.rejects(demo('--vs', '--vs'), /only once/);
+  await assert.rejects(demo('--percent', '1', '--vs', '--percent', '2', '--demo'), /only once/);
+  await assert.rejects(demo('--job', 'a', '--vs', '--target', '4m', '--percent', '1'), /cannot/);
+  await assert.rejects(demo('--target', '4m', '--job', 'a', '--vs', '--percent', '1'), /cannot/);
+  const dir = await mkdtemp(join(tmpdir(), 'runbend-literal-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const snapshot = join(dir, 'literal.json');
+  await writeFile(
+    snapshot,
+    JSON.stringify({
+      format: 'runbend/v1',
+      title: 'literal flag',
+      model: 'manual',
+      jobs: [{ id: 'one', name: '--vs', start: 0, duration: 20 }],
+    }),
+  );
+  assert.equal(JSON.parse((await run(snapshot, '--job=--vs', '--json')).output).saved, 10);
+  const r = await run(snapshot, '--job=--vs', '--vs', '--job=--vs', '--percent', '75', '--json');
+  assert.equal(JSON.parse(r.output).delta.saved, 5);
+});
+
 test('snapshot data cannot close or replace the inline JSON element', () => {
   const data = { name: '</script><script>1</script>$&$1$`' };
   const page = embed(viewer, data);

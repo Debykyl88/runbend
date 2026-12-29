@@ -1,7 +1,9 @@
+import { compareMarkdown } from '../compare.ts';
 import { fetchRun } from '../input/github.ts';
 import { fileLimit, parseJSON, read } from '../input/read.ts';
 import { markdown, parseTime } from '../report.ts';
 import { card } from './card.ts';
+import { comparison } from './compare.ts';
 import { get, html, render } from './html.ts';
 import { combine, dialog, exportPanel, header, loader, method, page, sharedRun, stage } from './page.ts';
 import { readScenario, type Scenario, scenarioLink } from './share.ts';
@@ -16,7 +18,7 @@ let timer = 0;
 
 const seed = JSON.parse(get('#seed').textContent ?? '{}');
 const invitations = new WeakMap<HTMLFormElement, Scenario>();
-let s = seed.run ? new Session(read(seed.run), 'local', seed.experiment) : example();
+let s = seed.run ? new Session(read(seed.run), 'local', seed.experiment, seed.pinned) : example();
 render(get('#nav'), header());
 render(root, page(s));
 
@@ -47,10 +49,18 @@ function load(next: Session, fromLink = false) {
   window.scrollTo(0, 0);
 }
 
+function updateComparison() {
+  get('#pin').setAttribute('aria-expanded', String(Boolean(s.pinned)));
+  get('#pin span').textContent = s.pinned ? 'Unpin' : 'Pin result';
+  get('#review-pin').hidden = !s.pinned;
+  render(get('#comparison'), comparison(s));
+}
+
 function refresh(focus?: string) {
   const previous = get('#chart').scrollTop;
   s.update();
   render(get('#metrics'), metrics(s));
+  updateComparison();
   render(get('#stage'), stage(s));
   get('#chart').scrollTop = previous;
   if (focus) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
@@ -64,6 +74,7 @@ function adjust(percent: number) {
   range.value = String(percent);
   get('#percent').textContent = `${percent}%`;
   render(get('#metrics'), metrics(s));
+  if (s.pinned) updateComparison();
   render(get('#chart'), chart(s));
   render(get('#insight'), explanation(s));
 }
@@ -94,6 +105,7 @@ function standalone() {
   get('#seed', doc).textContent = JSON.stringify({
     run: s.graph.run,
     experiment: s.result.experiment,
+    pinned: s.pinned?.experiment,
   }).replaceAll('<', '\\u003c');
   return `<!doctype html>\n${doc.outerHTML}`;
 }
@@ -163,8 +175,25 @@ document.addEventListener('click', (event) => {
       case 'example':
         load(example());
         break;
+      case 'pin':
+        if (s.pinned) s.unpin();
+        else s.pin();
+        updateComparison();
+        break;
+      case 'swap':
+        s = s.swap();
+        refresh('#swap');
+        break;
+      case 'review-pin':
+        // The metrics themselves can be sticky and already in view on a phone.
+        get('#simulation').scrollIntoView({ block: 'start' });
+        get('#swap').focus({ preventScroll: true });
+        break;
       case 'copy':
-        void copy(markdown(s.graph, s.result), 'Markdown report');
+        void copy(
+          s.pinned ? compareMarkdown(s.graph, s.pinned, s.result) : markdown(s.graph, s.result),
+          'Markdown report',
+        );
         break;
       case 'link': {
         const url = scenarioLink(s);
@@ -300,7 +329,12 @@ async function importRun(form: HTMLFormElement) {
     const invite = invitations.get(form);
     if (form.id === 'url-form' || invite) {
       const url = invite?.source ?? get<HTMLInputElement>('#url').value;
-      next = new Session(await fetchRun(url, { signal: request.signal }), 'public', invite?.experiment);
+      next = new Session(
+        await fetchRun(url, { signal: request.signal }),
+        'public',
+        invite?.experiment,
+        invite?.pinned,
+      );
     } else {
       const jobs = get<HTMLInputElement>('#jobs-file').files?.[0];
       const yaml = get<HTMLInputElement>('#yaml-file').files?.[0];
@@ -351,7 +385,7 @@ function openScenario() {
     const scenario = readScenario(location.hash);
     if (!scenario) return;
     if (scenario.source === 'vite') {
-      load(example(scenario.experiment), true);
+      load(example(scenario.experiment, scenario.pinned), true);
     } else {
       show(sharedRun(scenario));
       invitations.set(get<HTMLFormElement>('#shared-form'), scenario);
