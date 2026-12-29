@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Replay one job or step change on 2–40 snapshots. The [series viewer](https://chidori31.github.io/runbend/series/) and `--series` CLI show how often the change helps, the median saving including zeros and the range across runs.
+- Try 11 subsequent Vite runs offline with `node runbend.mjs --series --demo --step "Test serve"`. Omit the step to list the exact job and step names shared by all runs.
+- Export the same numeric CSV from the viewer and CLI. The viewer also exports a chart. The CLI supports Markdown, `runbend/series-v1` JSON and a `runbend/targets-v1` list. Single-run and paired report formats are unchanged.
+
 ## 0.2.0
 
 - Pin one result, change a job, step or target and compare the two projections for the same attempt. Swap the results to edit either choice.

@@ -95,6 +95,8 @@ test('invalid, oversized or duplicate inputs cannot silently change the sample',
     b = run('b', 17, 0, 'Run');
   const pinned = { ...a, source: 'https://github.com/acme/ci/actions/runs/42/attempts/1' };
   await assert.rejects(snapshots([file(pinned, pinned)]), /duplicate/);
+  const same = { ...pinned, source: pinned.source.replace('acme/ci', 'Acme/CI') };
+  await assert.rejects(snapshots([file(pinned, same)]), /duplicate/);
   await assert.rejects(snapshots([file(a)]), /count/);
   await assert.rejects(snapshots([file(Array(41).fill(a))]), /count/);
   await assert.rejects(snapshots(Array(41).fill(file(a))), /count/);

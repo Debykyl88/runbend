@@ -31,6 +31,16 @@ Runbend воспроизводит завершённый запуск CI. Вы 
 
 [**Сравнить свои запуски →**](https://chidori31.github.io/runbend/series/ru/) Откройте вместе от 2 до 40 снимков `runbend/v1`, выберите задачу или шаг и сохраните график или CSV. Файлы остаются в этой вкладке. [Выборка и методика](docs/series/)
 
+Чтобы повторить расчёт по 11 запускам без сети, скачайте [runbend.mjs](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs). Нужен Node.js 22.18 или новее.
+
+```sh
+node runbend.mjs --series --demo --step "Test serve"
+```
+
+Для своих запусков замените `--demo` списком файлов, сохранённых через `--snapshot`. Команда `node runbend.mjs --series first.json next.json` покажет общие имена задач и шагов. Выберите одно имя через `--job` или `--step`. Флаг `--csv` сохранит в выводе числовые данные без имён задач.
+
+[Инструкция для терминала](docs/cli.md#compare-several-attempts) · [Скачать архив и открыть ru/index.html без сети](https://github.com/chidori31/runbend/releases/latest/download/runbend-series.zip)
+
 ## Как проверить свой проект
 
 1. Откройте [страницу Runbend](https://chidori31.github.io/runbend/) и нажмите **Load run**. Вставьте ссылку на завершённый публичный запуск GitHub Actions.

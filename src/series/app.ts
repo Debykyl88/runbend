@@ -6,6 +6,7 @@ import { clock } from '../report.ts';
 import { scenarioLink } from '../ui/share.ts';
 import { Session } from '../ui/state.ts';
 import { seriesCard } from './card.ts';
+import { seriesCSV } from './csv.ts';
 
 const t = (en: string, ru: string) => (document.documentElement.lang === 'ru' ? ru : en);
 function get<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -201,23 +202,9 @@ function toggleData() {
 }
 
 function exportCSV() {
-  const lines = ['row,run_number,cut_percent,observed_s,jobs_targeted,work_cut_s,projected_s,saved_s'];
-  for (const [i, m] of details.rows.entries()) {
-    lines.push(
-      [
-        i + 1,
-        local() ? '' : number(i),
-        current(),
-        m.baseline,
-        m.affectedJobs,
-        m.workSaved,
-        m.elapsed,
-        m.saved,
-      ].join(','),
-    );
-  }
+  const csv = seriesCSV(details, current(), local() ? [] : fixtures.numbers);
   download(
-    new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' }),
+    new Blob([csv], { type: 'text/csv;charset=utf-8' }),
     `runbend-${selected().kind}-${current()}.csv`,
   );
 }
@@ -231,7 +218,7 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-const messages: Record<string, string> = {
+const messages: Record<SeriesInputError['code'], string> = {
   count: t('Choose 2–40 snapshots together.', 'Выберите от 2 до 40 снимков одновременно.'),
   size: t('Choose up to 16 MiB in total.', 'Общий размер файлов должен быть не больше 16 МиБ.'),
   duplicate: t(
@@ -262,7 +249,7 @@ files.addEventListener('change', async () => {
   } catch (error) {
     get('feedback').textContent =
       error instanceof SeriesInputError
-        ? messages[error.message]
+        ? messages[error.code]
         : t(
             'Could not read the selection. Check that each file contains valid snapshots.',
             'Не удалось открыть выбранные файлы. Проверьте формат каждого снимка.',

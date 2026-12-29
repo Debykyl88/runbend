@@ -4,9 +4,14 @@ import { fileLimit, object, parseJSON, read } from './read.ts';
 
 export const maxRuns = 40;
 
+type Reason = 'count' | 'size' | 'duplicate' | 'format' | 'common';
+
 export class SeriesInputError extends Error {
-  constructor(publicCode: 'count' | 'size' | 'duplicate' | 'format' | 'common') {
+  readonly code: Reason;
+
+  constructor(publicCode: Reason) {
     super(publicCode);
+    this.code = publicCode;
   }
 }
 
@@ -22,7 +27,7 @@ export async function snapshots(files: Pick<File, 'size' | 'text'>[]) {
       if (graphs.length >= maxRuns) throw new SeriesInputError('count');
       if (object(entry).format !== 'runbend/v1') throw new SeriesInputError('format');
       const graph = read(entry);
-      const source = graph.run.source;
+      const source = graph.run.source?.toLowerCase();
       if (source && /\/attempts\/\d+$/.test(source)) {
         if (sources.has(source)) throw new SeriesInputError('duplicate');
         sources.add(source);

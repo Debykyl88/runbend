@@ -62,7 +62,10 @@ Export two or more completed attempts with the [CLI](../cli.md). Use a new desti
 ```sh
 node runbend.mjs https://github.com/vitejs/vite/actions/runs/52191039601/attempts/1 --snapshot first.json
 node runbend.mjs https://github.com/vitejs/vite/actions/runs/52207339566/attempts/1 --snapshot next.json
+node runbend.mjs --series first.json next.json --step "Test serve" --markdown
 ```
+
+These two runs would save 39 and 40 seconds respectively. The two-run median is 39.5 seconds. For the entire sample, use `node runbend.mjs --series --demo --step "Test serve"`. The CLI includes the snapshots and works offline. [More CLI examples](../cli.md#compare-several-attempts).
 
 Choose **Open snapshots** in the [notebook](https://chidori31.github.io/runbend/series/). Select 2–40 snapshots together, up to 16 MiB in total. Individual `runbend/v1` files and arrays of snapshots work. Input order is preserved. Use runs from the same workflow and compare the dependency models. A job name must occur exactly once in every run. Step names must appear in all runs and may match several jobs. No missing run is silently counted as zero.
 

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const fileJSON = (data, name = 'snapshots.json') => ({
   name,
@@ -11,6 +13,10 @@ export async function verifySeries(page, audit) {
     await readFile(new URL('../docs/series/vite.json', import.meta.url), 'utf8'),
   );
   const text = (id) => page.locator(`#${id}`).textContent();
+  const bin = fileURLToPath(new URL('../dist/runbend.mjs', import.meta.url));
+  const bundledCSV = (args, input = '') =>
+    execFileSync(process.execPath, [bin, '--series', ...args, '--csv'], { encoding: 'utf8', input });
+  const publicCSV = bundledCSV(['--demo', '--step', 'Test serve']);
   const files = page.locator('#files');
   const csv = async () => {
     const ready = page.waitForEvent('download');
@@ -39,7 +45,9 @@ export async function verifySeries(page, audit) {
     assert.match(await text('median'), /^40/);
     assert.equal(await text('hits'), '11 / 11');
     assert.match(await page.locator('#replay').getAttribute('href'), /step=Test\+serve/);
-    assert.match(await csv(), /6,34840,50,270,6,163,239,31/);
+    const exported = await csv();
+    assert.match(exported, /6,34840,50,270,6,163,239,31/);
+    assert.equal(exported, publicCSV);
     await page.locator('#cut').press('Home');
     assert.equal(await text('hits'), '0 / 11');
     await page.locator('#cut').press('End');
@@ -59,6 +67,8 @@ export async function verifySeries(page, audit) {
     assert.equal(await page.locator('#source').getAttribute('href'), null);
     assert.equal(await page.locator('#replay').getAttribute('href'), null);
     const localCSV = await csv();
+    const job = await page.locator('#target option:checked').textContent();
+    assert.equal(localCSV, bundledCSV(['-', '--job', job], JSON.stringify(sample.slice(0, 2))));
     assert.doesNotMatch(localCSV, /private|vite|Build&Test|=|<|>/i);
     assert.equal(localCSV.trim().split('\n').length, 3);
     assert.match(localCSV, /1,,50,/);

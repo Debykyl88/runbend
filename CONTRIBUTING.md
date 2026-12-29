@@ -29,6 +29,7 @@ With a local Chrome or Edge installation you can instead set `PLAYWRIGHT_CHANNEL
 | `src/core` | Validate a graph, replay cuts, solve target times |
 | `src/input` | Read GitHub responses, match YAML, load snapshots |
 | `src/ui` | Offline viewer, charts and export |
+| `src/series` | Multi-run CLI and viewer with a shared CSV export |
 | `src/report.ts` | Terminal, JSON and Markdown reports |
 | `src/cli.ts` | Arguments and local files |
 | `src/action.ts` | GitHub Action inputs and outputs |

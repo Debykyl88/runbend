@@ -34,6 +34,14 @@ We tried the macOS change on the [next 11 comparable Vite runs](https://chidori3
 
 [**Compare your own snapshots →**](https://chidori31.github.io/runbend/series/) Open 2–40 `runbend/v1` snapshots together. Choose a job or step, then export a chart or CSV. Your files stay in the tab. [Sample and method](docs/series/)
 
+Reproduce the 11-run estimate offline with [one CLI file](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs) and Node.js 22.18+.
+
+```sh
+node runbend.mjs --series --demo --step "Test serve"
+```
+
+[Use your own snapshots from the terminal](docs/cli.md#compare-several-attempts) · [Download the offline comparison kit](https://github.com/chidori31/runbend/releases/latest/download/runbend-series.zip)
+
 ## Try your own run
 
 1. Open [Runbend](https://chidori31.github.io/runbend/), choose **Load run** and paste a completed public GitHub Actions run URL.

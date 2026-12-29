@@ -11,7 +11,7 @@ node runbend.mjs --demo --target 4:00 --lock "Get changed files" --json
 You can also install the release tarball in a project. No npm registry package is required.
 
 ```sh
-npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.2.0/runbend-0.2.0.tgz
+npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.3.0/runbend-0.3.0.tgz
 npx runbend --demo
 ```
 
@@ -28,9 +28,39 @@ The CLI requests run metadata, all pages of that attempt's jobs and the workflow
 
 ## Compare several attempts
 
-Save each attempt to its own file with `--snapshot`. In [the series viewer](https://chidori31.github.io/runbend/series/), select **Open snapshots** and choose the files together. It accepts 2–40 snapshots up to 16 MiB combined and computes each projection locally. Use comparable workflows. A job name must identify exactly one job per run. A step name matches every occurrence in every job.
+Start with [11 comparable Vite runs](series/) included in the CLI. This works offline.
 
-The CSV uses input order and numeric timings. The chart omits names from local files. The reported values still reveal timing information. Review them before sharing. [Eleven Vite runs and the selection criteria](series/).
+```sh
+node runbend.mjs --series --demo --job "Build&Test: node-26, macos-latest"
+node runbend.mjs --series --demo --step "Test serve" --markdown
+```
+
+The first command estimates a median saving of 52 seconds across 11 runs, with two unchanged finishes. The second estimates 31–46 seconds saved per run, with a median of 40. The larger median and the most consistent result come from different changes.
+
+### Try your own runs
+
+Save comparable completed attempts from the same workflow under different filenames. Check for changes to the job matrix, runner types and dependency model. The series command reads only local snapshots. It never follows the URLs inside them.
+
+```sh
+node runbend.mjs "$FIRST_RUN_URL" --snapshot first.json
+node runbend.mjs "$NEXT_RUN_URL" --snapshot next.json
+node runbend.mjs --series first.json next.json
+```
+
+The last command lists exact, case-sensitive names shared by all runs. Replace `Install` below with a step from your list.
+
+```sh
+node runbend.mjs --series first.json next.json --step "Install" --percent 25
+node runbend.mjs --series first.json next.json --step "Install" --percent 25 --csv > cuts.csv
+```
+
+- Supply 2–40 `runbend/v1` snapshots, up to 16 MiB combined. A file can contain one snapshot or a JSON array. Use `-` once to read a UTF-8 document from stdin. Files and array entries keep their order. A repeated GitHub attempt with the same explicit attempt URL is rejected. Check for duplicates yourself when no attempt number is available.
+- Choose one `--job` by name, unique within every run, or one `--step` across all jobs. A missing target is an error. When a step occurs several times in one job, the cut is rounded down once on the combined time. The default cut is 50%.
+- Each run contributes one saving, including zero. For an even count the median averages the middle two values. **Jobs** counts matching jobs. **Work cut** sums the seconds removed across jobs. **Saved** measures how much earlier the entire run would finish.
+- `--json` without a target prints `runbend/targets-v1`. With a target it prints `runbend/series-v1` with the selected name, percentage, summary and per-run timings in seconds. `low`, `median` and `high` describe time saved. `improved` counts strictly earlier finishes.
+- `--markdown` includes the selected name. `--csv` contains numeric measurements and one-based row positions. Only the built-in demo includes public run numbers. Even unnamed timings may be sensitive.
+
+For a chart, open the same files together in the [series viewer](https://chidori31.github.io/runbend/series/) or the [offline download](https://github.com/chidori31/runbend/releases/latest/download/runbend-series.zip). The viewer uses the same calculation and CSV format.
 
 ## Private projects
 
@@ -77,7 +107,7 @@ In the [first comparison](https://chidori31.github.io/runbend/#demo=vite&job=161
 
 With `--vs --json` (and an experiment on each side), the output format is `runbend/comparison-v1`. Fields `a` and `b` each contain a complete `runbend/report-v1`. Each delta is **B minus A**, measured in seconds. For the first comparison, `delta` is `{"projected":-158,"saved":158,"workSaved":79}`. A negative `projected` value means B finishes earlier. If either target is unreachable, the command prints both results and exits with code `2`.
 
-## Outputs
+## Single-run outputs
 
 | Option | Result |
 | --- | --- |
