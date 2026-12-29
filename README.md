@@ -28,6 +28,12 @@ Try **50% → 75%** on macOS in the [demo](https://chidori31.github.io/runbend/)
 
 These are simulations using [recorded timings](src/input/sample.json). [Try all four job combinations](https://chidori31.github.io/runbend/98-seconds/) or [reproduce the numbers](docs/field-notes.md).
 
+## Would the same change pay off again?
+
+We tried the macOS change on the [next 11 comparable Vite runs](https://chidori31.github.io/runbend/series/). The median projected saving was **52 seconds**. Twice it was zero. Halving the exact [Test serve step](https://chidori31.github.io/runbend/series/#step) across all six jobs saved an estimated 31–46 seconds on every run.
+
+[**Compare your own snapshots →**](https://chidori31.github.io/runbend/series/) Open 2–40 `runbend/v1` snapshots together. Choose a job or step, then export a chart or CSV. Your files stay in the tab. [Sample and method](docs/series/)
+
 ## Try your own run
 
 1. Open [Runbend](https://chidori31.github.io/runbend/), choose **Load run** and paste a completed public GitHub Actions run URL.

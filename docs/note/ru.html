@@ -23,10 +23,11 @@
 <h2>Что проверить перед изменением CI</h2>
 <p>При <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/action.md#what-happened-on-runbends-first-build">первой сборке самого Runbend</a> тесты macOS начались через 605 секунд и заняли всего 21 секунду. Ускорив их вдвое, мы выиграли бы лишь десять секунд. Здесь сначала стоит проверить, были ли свободные машины для запуска тестов.</p>
 <p>Runbend сохраняет задержки старта и промежутки между задачами, округляет сокращения вниз до целых секунд и минимизирует их сумму. Реальные очереди, кеш, стоимость машин и трудозатраты могут изменить вывод. Сравните несколько запусков, прежде чем менять процесс сборки.</p>
+<p>А если повторить расчёт? В <a href="https://chidori31.github.io/runbend/series/ru/">следующих 11 сопоставимых запусках</a> медианный прогноз для macOS составил 52 секунды. В двух случаях ускорение этой задачи не изменило время сборки.</p>
 <div class="invite">
   <h2>С какой задачи вы бы начали?</h2>
   <p>Выберите <strong>Load run</strong>, вставьте ссылку на завершённый публичный запуск GitHub Actions и проверьте свою догадку. Если результат удивит, скопируйте ссылку через <strong>Export → Copy scenario link</strong> и <a href="https://github.com/chidori31/runbend/discussions/1">поделитесь примером</a>. Оставляйте в обсуждении только публичные данные.</p>
-  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Проверить свою сборку ↗</a><a href="https://github.com/chidori31/runbend/releases/tag/v0.1.0">Скачать HTML и CLI</a></div>
+  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Проверить свою сборку ↗</a><a href="https://github.com/chidori31/runbend/releases/latest">Скачать HTML и CLI</a></div>
   <p class="star">Если разбор помог выбрать задачу, <a href="https://github.com/chidori31/runbend">поставьте Runbend звезду на GitHub</a>. Так его легче найти другим разработчикам.</p>
 </div>
 <p class="source">Основа расчётов — <a href="https://github.com/chidori31/runbend/blob/v0.1.0/src/input/sample.json">один сохранённый запуск</a>. Все изменения смоделированы. <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/field-notes.md">Как повторить расчёты и сравнить с GitHub CLI, Ruff и uv.</a></p>

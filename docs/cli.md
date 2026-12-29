@@ -26,6 +26,12 @@ A URL with `/attempts/2` selects attempt 2. A plain run URL uses the latest atte
 
 The CLI requests run metadata, all pages of that attempt's jobs and the workflow file at the reported head SHA. It never requests logs. The hosted viewer makes the same requests anonymously. Only `https://github.com` run URLs are supported.
 
+## Compare several attempts
+
+Save each attempt to its own file with `--snapshot`. In [the series viewer](https://chidori31.github.io/runbend/series/), select **Open snapshots** and choose the files together. It accepts 2–40 snapshots up to 16 MiB combined and computes each projection locally. Use comparable workflows. A job name must identify exactly one job per run. A step name matches every occurrence in every job.
+
+The CSV uses input order and numeric timings. The chart omits names from local files. The reported values still reveal timing information. Review them before sharing. [Eleven Vite runs and the selection criteria](series/).
+
 ## Private projects
 
 Use `--auth` to opt in to `GH_TOKEN` or `GITHUB_TOKEN`, in that order. The CLI ignores both by default. Give the token Actions read and Contents read access only to the project you want to inspect. Never pass a token in the URL or command arguments.

@@ -1,0 +1,32 @@
+<section class="story" id="story">
+  <h2>Which job would you investigate?</h2>
+  <div class="answers">
+    <article>
+      <span class="index">01 / macOS</span>
+      <h3>The first number was unusually high</h3>
+      <p>In the <a href="https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1">reference run</a>, halving the macOS job removed 177 seconds of work. Only 158 reached the finish line. Windows finished 19 seconds after the shortened macOS job.</p>
+      <p>Across the next eleven comparable runs, the estimate ranged from 0 to 146 seconds. Even the best result fell short of the reference.</p>
+      <a href="https://chidori31.github.io/runbend/98-seconds/">Replay the reference →</a>
+    </article>
+    <article>
+      <span class="index">02 / Windows</span>
+      <h3>Two runs had a different bottleneck</h3>
+      <p>On <a href="https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1">#34840</a>, macOS finished at 3:59, Windows at 4:23. The final gate added 7 seconds. A faster macOS job would still leave CI at 4:30.</p>
+      <p>Halving Windows instead saved an estimated 24 seconds on that run. It also helped on <a href="https://github.com/vitejs/vite/actions/runs/52304785528/attempts/1">#34842</a>, by only 3 seconds.</p>
+      <a href="#windows" data-case="windows">Try Windows →</a>
+    </article>
+    <article>
+      <span class="index">03 / Test serve</span>
+      <h3>A smaller but steadier improvement</h3>
+      <p>Halving the exact step <code>Test serve</code> in all six jobs saved an estimated 31–46 seconds in every run. The median was 40 seconds. <code>Test serve (bundled dev)</code> stays untouched.</p>
+      <p>I’d profile that step on both platforms before deciding how much work to invest. A 50% reduction is an assumption.</p>
+      <a href="#step" data-case="step">Try Test serve →</a>
+    </article>
+  </div>
+  <details>
+    <summary>How were these eleven runs chosen?</summary>
+    <p>We checked all 26 pull request runs of Vite CI created after #34830 through 00:00 UTC on 29 December 2026. Thirteen failed and one was cancelled. One successful run skipped the six test jobs. The other eleven used the same nine jobs and dependencies. The reference stays outside the median.</p>
+    <p>This short sample may include related changes. Each replay keeps initial delays and gaps after dependencies fixed. The model omits runner contention, engineering cost and billing. The Vite project has no affiliation with this study.</p>
+    <div class="links"><a href="https://github.com/chidori31/runbend/tree/main/docs/series">Method and formulas</a><a href="https://github.com/chidori31/runbend/blob/main/docs/series/window.json">All 26 runs</a><a href="vite.json" download>11 snapshots · JSON ↓</a></div>
+  </details>
+</section>

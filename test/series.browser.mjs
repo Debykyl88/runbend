@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const fileJSON = (data, name = 'snapshots.json') => ({
+  name,
+  mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify(data)),
+});
+export async function verifySeries(page, audit) {
+  const sample = JSON.parse(
+    await readFile(new URL('../docs/series/vite.json', import.meta.url), 'utf8'),
+  );
+  const text = (id) => page.locator(`#${id}`).textContent();
+  const files = page.locator('#files');
+  const csv = async () => {
+    const ready = page.waitForEvent('download');
+    await page.locator('#csv').click();
+    return readFile(await (await ready).path(), 'utf8');
+  };
+  for (const path of ['', 'ru/']) {
+    const url = new URL(`../dist/site/series/${path}index.html`, import.meta.url);
+    await page.goto(url.href);
+    await page.locator('#lab').waitFor();
+    assert.match(await text('median'), /^52/);
+    assert.equal(await text('hits'), '9 / 11');
+    assert.equal(await page.locator('#bars button').count(), 11);
+    for (const width of [320, 680, 1280]) {
+      await page.setViewportSize({ width, height: 820 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await audit();
+    }
+    await page.locator('#presets [data-case=windows]').click();
+    assert.equal(await text('hits'), '2 / 11');
+    await page.locator('#bars button').nth(5).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await text('attempt'), '#34840');
+    assert.match(await page.locator('#source').getAttribute('href'), /52250114404\/attempts\/1$/);
+    await page.locator('a[data-case=step]').click();
+    assert.match(await text('median'), /^40/);
+    assert.equal(await text('hits'), '11 / 11');
+    assert.match(await page.locator('#replay').getAttribute('href'), /step=Test\+serve/);
+    assert.match(await csv(), /6,34840,50,270,6,163,239,31/);
+    await page.locator('#cut').press('Home');
+    assert.equal(await text('hits'), '0 / 11');
+    await page.locator('#cut').press('End');
+    assert.equal(await text('amount'), '100%');
+    const label = '=private_<i id="injected">label</i>';
+    const items = sample.slice(0, 2).map((s, i) => fileJSON({ ...s, title: label }, `local-${i}.json`));
+    await files.setInputFiles(items);
+    await page.locator('#restore').waitFor();
+    const png = page.waitForEvent('download');
+    await page.locator('#png').click();
+    const bytes = await readFile(await (await png).path());
+    assert.equal(bytes.readUInt32BE(16), 1200);
+    assert.equal(bytes.readUInt32BE(20), 630);
+    assert.match((await png).suggestedFilename(), /^runbend-job-50\.png$/);
+    assert.equal(await page.locator('#injected').count(), 0);
+    assert.equal(await page.locator('#bars button').count(), 2);
+    assert.equal(await page.locator('#source').getAttribute('href'), null);
+    assert.equal(await page.locator('#replay').getAttribute('href'), null);
+    const localCSV = await csv();
+    assert.doesNotMatch(localCSV, /private|vite|Build&Test|=|<|>/i);
+    assert.equal(localCSV.trim().split('\n').length, 3);
+    assert.match(localCSV, /1,,50,/);
+    assert.ok(!(await page.evaluate(() => location.href)).includes('private'));
+    await files.setInputFiles(fileJSON([sample[0], sample[0]]));
+    await page.locator('#feedback').waitFor();
+    assert.equal(await page.locator('#bars button').count(), 2);
+    const group = Array.from({ length: 40 }, (_, i) => ({
+      format: 'runbend/v1',
+      title: `Local ${i}`,
+      model: 'manual',
+      jobs: [{ id: 'a', name: 'test', start: 0, duration: 5000000 + i }],
+    }));
+    await files.setInputFiles(fileJSON(group));
+    await page.waitForFunction(() => document.querySelectorAll('#bars button').length === 40);
+    await page.setViewportSize({ width: 320, height: 780 });
+    await audit();
+    await page.locator('#restore').click();
+    await page.locator('#story').waitFor();
+    assert.equal(await page.locator('#bars button').count(), 11);
+    assert.ok(!(await page.locator('body').textContent()).includes('private_<i'));
+    await page.goto(`${url.href}#step`);
+    await page.waitForFunction(() => document.querySelector('#hits').textContent === '11 / 11');
+    assert.match(await text('median'), /^40/);
+  }
+  process.stdout.write(
+    'Series passed both languages, offline uploads, chart, estimates, CSV and axe checks.\n',
+  );
+}

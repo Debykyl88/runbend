@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { chmod, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build, transform } from 'esbuild';
 import { publishNote } from './field-note.mjs';
+import { publishSeries } from './series.mjs';
 
 const utf = (path) => readFile(path, 'utf8');
 const { version } = JSON.parse(await utf('package.json'));
@@ -44,6 +45,7 @@ await writeFile('dist/site/index.html', viewer);
 await writeFile('dist/site/.nojekyll', '');
 await copyFile('src/input/sample.json', 'dist/site/vite.json');
 await publishNote(notices);
+await publishSeries(notices);
 try {
   await copyFile('docs/preview.png', 'dist/site/preview.png');
 } catch (error) {

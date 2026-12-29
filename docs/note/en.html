@@ -23,10 +23,11 @@
 <h2>Before changing your workflow</h2>
 <p>Check where the time went. On <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/action.md#what-happened-on-runbends-first-build">Runbend’s own first build</a>, the macOS job started after 605 seconds and ran for just 21. Halving it would save only ten seconds. Here, investigate runner availability first.</p>
 <p>Runbend preserves recorded start delays and gaps between jobs. It rounds cuts down to whole seconds and minimizes total job seconds. Queueing, cache hits, cost and engineering effort can all change the decision. Compare several runs before committing to a fix.</p>
+<p>Would that saving hold? In the <a href="https://chidori31.github.io/runbend/series/">next 11 comparable runs</a>, halving the macOS job saved a projected median of 52 seconds. In two runs, the finish stayed put.</p>
 <div class="invite">
   <h2>Which job would you change?</h2>
   <p>Open <strong>Load run</strong>, paste a completed public GitHub Actions run and try your first guess. If the result surprises you, use <strong>Export → Copy scenario link</strong> and <a href="https://github.com/chidori31/runbend/discussions/1">share a public example</a>. Keep private data out of the discussion.</p>
-  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Try your own run ↗</a><a href="https://github.com/chidori31/runbend/releases/tag/v0.1.0">Offline viewer &amp; CLI</a></div>
+  <div class="links"><a class="button" href="https://chidori31.github.io/runbend/">Try your own run ↗</a><a href="https://github.com/chidori31/runbend/releases/latest">Offline viewer &amp; CLI</a></div>
   <p class="star">Found a useful change? <a href="https://github.com/chidori31/runbend">Star Runbend on GitHub</a> to help other maintainers find it.</p>
 </div>
 <p class="source">Figures come from <a href="https://github.com/chidori31/runbend/blob/v0.1.0/src/input/sample.json">one recorded attempt</a>. All changes are simulated. <a href="https://github.com/chidori31/runbend/blob/v0.1.0/docs/field-notes.md">Reproduce this example or compare GitHub CLI, Ruff and uv.</a></p>

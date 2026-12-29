@@ -1,0 +1,69 @@
+# Would the next Vite runs save 158 seconds?
+
+[Interactive notebook](https://chidori31.github.io/runbend/series/) · [По-русски](https://chidori31.github.io/runbend/series/ru/) · [Eleven snapshots](vite.json) · [All 26 candidate runs](window.json)
+
+On [Vite CI #34830](https://github.com/vitejs/vite/actions/runs/52150544006/attempts/1), cutting the macOS job duration by half would have moved the finish from 6:16 to 3:38. We replayed that change against the next comparable runs. The largest estimated saving was 146 seconds. Two runs saved nothing.
+
+## Selection
+
+We used [Vite's CI workflow](https://github.com/vitejs/vite/actions/workflows/ci.yml), workflow ID 6990137. The window starts one second after the [reference](../../src/input/sample.json) was created and ends at 00:00 UTC on 29 December 2026. All 26 pull request runs from #34831 through #34856 are accounted for. The reference stays outside all summary statistics.
+
+```sh
+gh api 'repos/vitejs/vite/actions/workflows/6990137/runs?event=pull_request&created=2026-12-27T18:12:43Z..2026-12-29T00:00:00Z&per_page=100' \
+  --jq '.workflow_runs | sort_by(.run_number)[] | [.run_number,.id,.run_attempt,.conclusion]'
+```
+
+[window.json](window.json) contains the run number, run ID, attempt, conclusion and inclusion flag in that order. The recorded conclusions reflect the collection date. Later reruns may change the live summary.
+
+- 13 failed runs and 1 cancellation were excluded. We wanted complete, successful builds with the same set of jobs.
+- A successful [#34833](https://github.com/vitejs/vite/actions/runs/52213983185/attempts/1) had only three timed jobs. All six matrix jobs were absent, so it cannot answer the question.
+- The other 11 runs all had nine timed jobs and the same dependency edges by name as the reference. Each was on its first attempt. All retained the observed delays and the final gate.
+
+Only timing metadata and the workflow definition for each reported revision were read. The dataset contains the normalized snapshots. No Vite code ran in this experiment.
+
+## Results in seconds
+
+| Attempt | Observed | Halve macOS | Halve Windows | Halve Test serve in all six jobs |
+| --- | ---: | ---: | ---: | ---: |
+| [#34831](https://github.com/vitejs/vite/actions/runs/52191039601/attempts/1) | 274 | 28 | 0 | 39 |
+| [#34832](https://github.com/vitejs/vite/actions/runs/52207339566/attempts/1) | 275 | 20 | 0 | 40 |
+| [#34834](https://github.com/vitejs/vite/actions/runs/52217501517/attempts/1) | 340 | 102 | 0 | 40 |
+| [#34836](https://github.com/vitejs/vite/actions/runs/52224183050/attempts/1) | 310 | 106 | 0 | 42 |
+| [#34839](https://github.com/vitejs/vite/actions/runs/52247132186/attempts/1) | 313 | 52 | 0 | 41 |
+| [#34840](https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1) | 270 | 0 | 24 | 31 |
+| [#34842](https://github.com/vitejs/vite/actions/runs/52304785528/attempts/1) | 275 | 0 | 3 | 35 |
+| [#34844](https://github.com/vitejs/vite/actions/runs/52316401455/attempts/1) | 238 | 40 | 0 | 33 |
+| [#34849](https://github.com/vitejs/vite/actions/runs/52382684423/attempts/1) | 368 | 146 | 0 | 46 |
+| [#34850](https://github.com/vitejs/vite/actions/runs/52388415166/attempts/1) | 344 | 86 | 0 | 44 |
+| [#34851](https://github.com/vitejs/vite/actions/runs/52394261249/attempts/1) | 320 | 99 | 0 | 42 |
+| **Median** | **310** | **52** | **0** | **40** |
+
+The last three columns are reductions in elapsed time, relative to each row's observed finish. Runbend rounds each job's cut down to whole seconds. A step target sums exact matches within each job before rounding. `Test serve (bundled dev)` is a different step. The macOS job in the reference spent 102 seconds on `Test serve` and 94 seconds on its bundled counterpart.
+
+**Example from [#34840](https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1).** macOS finished at 239 seconds, Windows at 263. The gate finished 7 seconds later. Shortening macOS alone leaves that 270-second finish unchanged. Cutting only Windows in half gives back 24 seconds. Cutting the exact `Test serve` step in all six jobs gives back 31 seconds.
+
+Optimizing one complete job and optimizing the same step across six machines require different engineering work. The numbers are estimates of latency, with no inference about effort, feasibility, cost or Vite's future runs. These are eleven observations from a short window and may include related changes. Treat this sample as a case study of a single workflow.
+
+## Reproduce
+
+From the repository root, install the locked dependencies as described in [Contributing](../../CONTRIBUTING.md). The first command checks the sample offline, including an independent formula at every integer percentage for the three published experiments. The remaining commands let you replay one original observation locally, then compare it to GitHub while the attempt is available.
+
+```sh
+node --test test/vite-series.test.ts
+npm run build
+node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync('docs/series/vite.json','utf8'))[5]))" | node dist/runbend.mjs - --step "Test serve"
+node dist/runbend.mjs https://github.com/vitejs/vite/actions/runs/52250114404/attempts/1 --step "Test serve"
+```
+
+## Bring your own runs
+
+Export two or more completed attempts with the [CLI](../cli.md). Use a new destination for each file.
+
+```sh
+node runbend.mjs https://github.com/vitejs/vite/actions/runs/52191039601/attempts/1 --snapshot first.json
+node runbend.mjs https://github.com/vitejs/vite/actions/runs/52207339566/attempts/1 --snapshot next.json
+```
+
+Choose **Open snapshots** in the [notebook](https://chidori31.github.io/runbend/series/). Select 2–40 snapshots together, up to 16 MiB in total. Individual `runbend/v1` files and arrays of snapshots work. Input order is preserved. Use runs from the same workflow and compare the dependency models. A job name must occur exactly once in every run. Step names must appear in all runs and may match several jobs. No missing run is silently counted as zero.
+
+The notebook processes files in memory. It never fetches a source URL from an imported snapshot. Reloading the page clears the imported data. The CSV contains numbers only, with one-based row positions for matching your files. For the demo, the run number is included too. Your snapshots can contain sensitive job names. Keep them private.
