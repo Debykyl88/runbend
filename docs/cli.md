@@ -11,7 +11,7 @@ node runbend.mjs --demo --target 4:00 --lock "Get changed files" --json
 You can also install the release tarball in a project. No npm registry package is required.
 
 ```sh
-npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.1.0/runbend-0.1.0.tgz
+npm install --save-dev https://github.com/chidori31/runbend/releases/download/v0.2.0/runbend-0.2.0.tgz
 npx runbend --demo
 ```
 
@@ -57,14 +57,28 @@ Raw API data can include runner labels, repository details and names. A saved sn
 
 Use whole percentages from 0 to 100. Without a selection, Runbend ranks jobs by the elapsed saving from shortening them individually. Ties favor the larger job cut. A zero-saving suggestion can indicate parallel critical paths. Try several jobs together or a target.
 
+## Compare two changes
+
+Put `--vs` between two experiments. A and B run independently against one attempt. Selection, percentages, locks and caps apply only to their own side. Input, authentication and output files are shared. Specify the source once.
+
+```sh
+node runbend.mjs --demo --job 161260266313 --vs --job 161260266265 --markdown
+node runbend.mjs --demo --step "Test serve" --vs --target 4m --html review.html
+node runbend.mjs --demo --job 161260266265 --percent 50 --vs --job 161260266265 --percent 75 --json
+```
+
+In the [first comparison](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50), A halves Windows and still finishes at 6:16. B halves macOS and finishes at 3:38. The [second comparison](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50) opens offline with A pinned and B editable. The third cuts an additional 88 job seconds on macOS with no additional saving in elapsed time.
+
+With `--vs --json` (and an experiment on each side), the output format is `runbend/comparison-v1`. Fields `a` and `b` each contain a complete `runbend/report-v1`. Each delta is **B minus A**, measured in seconds. For the first comparison, `delta` is `{"projected":-158,"saved":158,"workSaved":79}`. A negative `projected` value means B finishes earlier. If either target is unreachable, the command prints both results and exits with code `2`.
+
 ## Outputs
 
 | Option | Result |
 | --- | --- |
-| `--json` | Print `runbend/report-v1`. Times are integer seconds. Each job has a projected start, finish, cut and slack. |
+| `--json` | Print `runbend/report-v1` or, with `--vs`, `runbend/comparison-v1`. Times are integer seconds. Each job has a projected start, finish, cut and slack. |
 | `--markdown` | Print a PR summary. Up to 30 changed rows are shown. |
 | `--snapshot FILE` | Write the [reusable original graph](snapshot.md), without the experiment. |
-| `--html FILE` | Write an interactive standalone viewer with this experiment selected. |
+| `--html FILE` | Save the current experiment and, for comparisons, its pinned alternative in an interactive standalone viewer. |
 
 Choose at most one print format. Output files use exclusive creation, so a previous report is left intact. Use `-` to read a UTF-8 JSON document from standard input. JSON report output and an input snapshot have different purposes.
 

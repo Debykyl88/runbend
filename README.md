@@ -9,7 +9,9 @@ Runbend replays a completed CI run. Shorten a job or step and watch the bottlene
 [![CI](https://github.com/chidori31/runbend/actions/workflows/ci.yml/badge.svg)](https://github.com/chidori31/runbend/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-30343b)](LICENSE)
 
-[![Runbend replaying Vite CI. Halving the macOS job moves the finish from 6m 16s to 3m 38s, when Windows takes over.](docs/demo.png)](https://chidori31.github.io/runbend/)
+[![Two estimates for Vite CI. Halving the Windows job leaves the finish at 6:16. Halving macOS moves it to 3:38.](docs/compare.png)](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50)
+
+[**Open this comparison →**](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50) · [View the timeline](docs/demo.png)
 
 ## Where did the last 19 seconds go?
 
@@ -30,12 +32,13 @@ These are simulations using [recorded timings](src/input/sample.json). [Try all 
 
 1. Open [Runbend](https://chidori31.github.io/runbend/), choose **Load run** and paste a completed public GitHub Actions run URL.
 2. Click a row. Try an entire job, one step, or the same step across a matrix.
-3. Switch to **Target time**. Enter a goal like [`4:00`](https://chidori31.github.io/runbend/#demo=vite&target=4m) and lock jobs you can't shorten.
-4. Choose **Export → Copy scenario link** to share an experiment on a public run. Or copy Markdown into a pull request and attach a [PNG](docs/preview.png), a JSON snapshot or a standalone HTML file.
+3. Choose **Pin result** to keep A. Select another job or step for B. Both start from the original timings. Use **Swap A and B** to edit the first choice.
+4. Try **Target time** for B. Enter a goal like [`4:00`](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50) and lock jobs you can't shorten.
+5. **Copy report** gives you a Markdown comparison for a pull request. **Export** saves both experiments as a link, PNG or interactive HTML. The JSON snapshot contains only the original timings and dependencies.
 
 The viewer runs in your browser. Public URLs go directly to GitHub's API. Local files stay on your machine. No sign-in, tracking, server or API key is needed for the demo.
 
-Shared links contain the public attempt and experiment settings, including a selected step name. Recipients choose whether to fetch the run from GitHub. Local imports have no link export. Save interactive HTML to preserve a run after it expires.
+Shared links contain the public attempt and both sets of experiment settings, including selected step names. Recipients choose whether to fetch the run from GitHub. Local imports have no link export. Save interactive HTML to preserve a run after it expires.
 
 ### Command line
 
@@ -44,8 +47,10 @@ Download [runbend.mjs](https://github.com/chidori31/runbend/releases/latest/down
 ```sh
 node runbend.mjs --demo
 node runbend.mjs --demo --target 4m --lock "Get changed files"
-node runbend.mjs --demo --step "Test serve" --percent 50 --markdown
+node runbend.mjs --demo --step "Test serve" --vs --target 4m --markdown
 ```
+
+The last command [compares two estimates](https://chidori31.github.io/runbend/#demo=vite&target=240&cap=50&a_step=Test+serve&a_cut=50). Halving `Test serve` across the matrix removes 172 job seconds and saves 51 seconds of waiting. The four-minute plan removes 136 job seconds and saves the full 136. Check whether the proposed cuts are practical before changing CI.
 
 For private repositories, the CLI can use an existing `GH_TOKEN` or `GITHUB_TOKEN` with explicit `--auth`. Keep private reports out of public issues.
 

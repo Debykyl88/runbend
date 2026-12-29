@@ -25,6 +25,17 @@ try {
   const download = page.waitForEvent('download');
   await page.locator('[data-action="png"]').click();
   await (await download).saveAs('docs/preview.png');
+  await page.goto(
+    new URL(
+      '../dist/site/index.html#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50',
+      import.meta.url,
+    ).href,
+  );
+  await page.locator('#comparison table').waitFor();
+  await page.locator('[data-action="export"]').click();
+  const pair = page.waitForEvent('download');
+  await page.locator('[data-action="png"]').click();
+  await (await pair).saveAs('docs/compare.png');
 } finally {
   await browser.close();
 }
