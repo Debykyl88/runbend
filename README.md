@@ -78,6 +78,8 @@ node runbend.mjs "$RUN_URL" --auth --html report.html
 
 Add a [read-only report workflow](docs/action.md) to see a timing estimate in a job summary after CI. Runbend reads timings and workflow definitions. It does not check out or execute the analyzed code.
 
+[Replay an Action report offline](docs/action.md#why-two-smaller-cuts-win). On a 68s build, cutting one job by 19s would save 16s. Splitting an 18s cut between two jobs would save all 18s.
+
 ## How it works
 
 The viewer matches jobs to `needs` in workflow YAML, keeps observed gaps fixed and replays the dependency graph in topological order. Missing or ambiguous links are labeled. Open **Timing model** to check the assumptions.

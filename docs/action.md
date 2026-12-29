@@ -1,6 +1,12 @@
 # GitHub Action
 
-Add a separate report workflow to the default branch. The analysis starts after a completed attempt and writes to **its own job summary**. It needs no package install, build, checkout of the analyzed revision, logs, PR comments or write token.
+Runbend writes an estimate to **the report workflow’s own job summary** after CI completes. It needs no package install, build, checkout of the analyzed revision, logs, PR comments or write token.
+
+[Compare a 52s finish with a 50s plan](#why-two-smaller-cuts-win) using a real run and the offline CLI.
+
+## Add a report after CI
+
+Put the report on your default branch. The example pins the [v0.3.0 release](https://github.com/chidori31/runbend/releases/tag/v0.3.0) by its full commit SHA.
 
 Save this as `.github/workflows/runbend.yml` and replace `CI` with the exact `name` of the workflow to analyze.
 
@@ -20,7 +26,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: chidori31/runbend@v0.1.0
+      - uses: chidori31/runbend@72e9bb8ea24936cc0770ebbdbb72ecf048419a44 # v0.3.0
         with:
           run-id: ${{ github.event.workflow_run.id }}
           attempt: ${{ github.event.workflow_run.run_attempt }}
@@ -47,6 +53,25 @@ The trigger can access a privileged context. Keep the report job read-only. Do n
 `observed`, `projected`, `saved` and `work-saved` are whole seconds. `model` is `needs`, `partial` or `fixed`. `feasible` is `true`, `false` or `n/a`. A downstream check can use these outputs without parsing Markdown. The report also includes limitations and a link to the original run.
 
 To try the Action on demand in this repository, use the [manual workflow](../.github/workflows/report.yml). The committed [action bundle](../action/index.mjs) is compiled from [TypeScript](../src/action.ts) and checked for drift in CI.
+
+## Why two smaller cuts win
+
+On [this CI attempt](https://github.com/chidori31/runbend/actions/runs/52603942257/attempts/1), `Offline browser` finished at 51s. The publish job waited another 8s, then ran for 9s. The observed finish was **68s**.
+
+| What changes | Job seconds removed | Estimated finish | Elapsed saving |
+| --- | ---: | ---: | ---: |
+| Cut `Offline browser` by 50% | 19s | 52s | 16s |
+| Set a 50s target with a 50% cap | 16s from browser + 2s from publish | 50s | 18s |
+
+The 39s browser job loses 19 whole seconds in the first plan. It finishes at 32s, but Ubuntu runs until 35s. Add the same 8s gap and 9s publish job to get **52s**.
+
+In the [v0.3.0 Action run](https://github.com/chidori31/runbend/actions/runs/52608347512), the planner brought the browser finish to 35s, level with Ubuntu. Cutting publish to 7s gives **35 + 8 + 7 = 50s**. The report returned `observed=68`, `projected=50` and `saved=18`. These are estimates with the recorded delays held fixed.
+
+[Compare both plans in the viewer](https://chidori31.github.io/runbend/#run=chidori31/runbend/52603942257/1&target=50&cap=50&a_job=162776730011&a_cut=50) while GitHub retains the attempt. To replay it offline, save [action-report.json](https://raw.githubusercontent.com/chidori31/runbend/main/examples/action-report.json) and the [v0.3.0 CLI](https://github.com/chidori31/runbend/releases/download/v0.3.0/runbend.mjs) in one directory. Run this with Node.js 22.18+.
+
+```sh
+node runbend.mjs action-report.json --job "Offline browser" --percent 50 --vs --target 50s
+```
 
 ## What happened on Runbend's first build?
 

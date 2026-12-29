@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import recorded from '../examples/action-report.json' with { type: 'json' };
 import { analyzeAction } from '../src/action.ts';
+import { evaluate, suggest } from '../src/core/experiment.ts';
+import { read } from '../src/input/read.ts';
 
 const env = {
   'INPUT_RUN-ID': '128',
@@ -87,4 +90,15 @@ test('an unassigned cancellation cannot be the recommended optimization', async 
   });
   assert.match(result.outputs, /observed=42\nprojected=42\nsaved=0\nwork-saved=0/);
   assert.match(result.summary, /cancelled.*40s.*fixed/i);
+});
+
+test('the published Action report hits 50s with less work removed than halving one job', () => {
+  const graph = read(recorded);
+  const single = evaluate(graph, suggest(graph, 50)).projection;
+  const target = evaluate(graph, { kind: 'target', deadline: 50, cap: 50 });
+  const { elapsed, workSaved, saved } = target.projection;
+  assert.equal(graph.baseline, 68);
+  assert.deepEqual([single.elapsed, single.workSaved, single.saved], [52, 19, 16]);
+  assert.equal(target.plan?.feasible, true);
+  assert.deepEqual([elapsed, workSaved, saved], [50, 18, 18]);
 });
