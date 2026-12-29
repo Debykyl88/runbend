@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import unassigned from '../examples/cancelled-before-start.json' with { type: 'json' };
 import { rank, replay, stepCuts } from '../src/core/replay.ts';
 import { target } from '../src/core/target.ts';
 import { fetchRun } from '../src/input/github.ts';
@@ -234,4 +235,81 @@ test('API faults do not produce plausible but partial results', async () => {
     fetchRun(url, fake(meta, { jobs: [{ ...jobs[0], run_attempt: 2 }], total_count: 1 })),
     /different run/,
   );
+});
+
+test('a cancelled job without runner or steps preserves elapsed time but adds no work', () => {
+  const graph = read(unassigned);
+  assert.equal(graph.baseline, 902);
+  assert.equal(graph.work, 63);
+  assert.equal(graph.run.skipped, 1);
+  assert.match(graph.run.notes.join(' '), /cancelled.*902s.*fixed/i);
+  const marker = graph.nodes.find((n) => n.job.id === '162572162547');
+  assert.ok(marker);
+  assert.deepEqual([marker.job.start, marker.job.duration, marker.parents], [902, 0, []]);
+  assert.ok(rank(graph).every((item) => item.saved === 0));
+  assert.equal(target(graph, 600, 100).earliest, 902);
+  assert.equal(target(graph, 600, 100).feasible, false);
+  assert.throws(() => replay(graph, new Map([[marker.job.id, 1]])), /outside/);
+  const again = read(JSON.parse(JSON.stringify(graph.run)));
+  assert.equal(again.work, 63);
+  assert.equal(target(again, 600, 100).earliest, 902);
+});
+
+test('gh run view can omit runner metadata. Keep cancellation fixed across a join', () => {
+  const wait = {
+    databaseId: 3,
+    name: 'Build Mac',
+    startedAt: at(15),
+    completedAt: at(45),
+    conclusion: 'cancelled',
+    steps: [],
+  };
+  const graph = read([jobs[0], jobs[1], wait, jobs[3]], { workflow, meta });
+  const ends = replay(
+    graph,
+    new Map([
+      ['1', 12],
+      ['2', 25],
+    ]),
+  );
+  assert.equal(ends.elapsed, 52);
+  assert.equal(ends.saved, 0);
+  assert.deepEqual(graph.nodes.find((n) => n.job.id === '3')?.job.needs, []);
+  assert.deepEqual(graph.nodes.find((n) => n.job.id === '4')?.job.needs, ['2', '3']);
+  assert.equal(graph.run.model, 'partial');
+  assert.equal(target(graph, 46, 100).minimum, 6);
+  assert.equal(target(graph, 45, 100).feasible, false);
+});
+
+test('retain actual job intervals when runner or step data exists, even after cancellation', () => {
+  const stop = { ...jobs[0], conclusion: 'cancelled' };
+  for (const raw of [
+    { ...stop, runner_id: 42, steps: [] },
+    { ...stop, runner_name: 'worker', steps: [] },
+    { ...stop, steps: [job(7, 'Test', 1, 3)] },
+    { ...jobs[0], steps: [] },
+    { ...jobs[0], conclusion: 'failure', runner_id: 0, steps: [] },
+  ]) {
+    const graph = read([raw], { meta });
+    assert.equal(graph.baseline, 13);
+    assert.equal(graph.work, 12);
+    assert.equal(rank(graph)[0].saved, 6);
+  }
+  assert.throws(() => read([{ ...stop, steps: 'bad' }]), /Expected a list/);
+});
+
+test('overlapping unassigned cancellations are separate waits on a single clock', () => {
+  const wait = (n: number, start: number, duration: number) => ({
+    ...job(n, 'Matrix', start, duration),
+    conclusion: 'cancelled',
+    steps: [],
+    runner_id: 0,
+  });
+  const graph = read([wait(1, 0, 100), wait(2, 1, 100), wait(3, 104, 0)], { meta });
+  assert.equal(graph.baseline, 104);
+  assert.equal(graph.work, 0);
+  assert.match(graph.run.notes.join(' '), /cancelled.*200s.*overlap/);
+  assert.equal(target(graph, 103, 100).earliest, 104);
+  assert.equal(rank(graph).length, 3);
+  assert.ok(rank(graph).every((item) => item.cut === 0 && item.saved === 0));
 });

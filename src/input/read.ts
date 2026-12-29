@@ -83,11 +83,11 @@ function ends(row: Row) {
   return epoch(row.completed_at ?? row.completedAt);
 }
 
-function readSteps(job: Row, stats: { omitted: number }): Step[] {
+function readSteps(job: Row, recorded: unknown[], stats: { omitted: number }): Step[] {
   const start = begins(job);
   const end = ends(job);
   const spans: { start: number; end: number; name: string }[] = [];
-  for (const raw of array(job.steps ?? [])) {
+  for (const raw of recorded) {
     const s = object(raw);
     if (s.conclusion === 'skipped') continue;
     const a = begins(s);
@@ -165,29 +165,62 @@ export function read(input: unknown, options: ImportOptions = {}): Graph {
     origin = first;
   }
   if (Number(meta.run_attempt ?? jobs[0].run_attempt) > 1) {
-    notes.push('A rerun may include only a subset of the original jobs.');
+    notes.push(
+      'Reruns can omit jobs or reuse earlier results. Elapsed time can include idle time between attempts.',
+    );
   }
   if (jobs.some((j) => j.conclusion && j.conclusion !== 'success')) {
     notes.push('This attempt includes unsuccessful jobs. Early exits can change the schedule.');
   }
   const stats = { omitted: 0 };
+  const cancellations = new Set<string>();
+  let waited = 0;
   const timed = jobs
-    .map(
-      (j): Job => ({
-        id: id(j.id ?? j.databaseId),
+    .map((j): Job => {
+      const key = id(j.id ?? j.databaseId);
+      const start = begins(j) - origin;
+      const duration = ends(j) - begins(j);
+      const recorded = array(j.steps ?? []);
+      // GitHub can timestamp a cancelled job that never acquired a runner.
+      // gh run view omits runner fields, so keep any recorded step as evidence.
+      if (j.conclusion === 'cancelled' && !j.runner_id && !j.runner_name && recorded.length === 0) {
+        cancellations.add(key);
+        waited += duration;
+        return {
+          id: key,
+          name: label(j.name),
+          start: start + duration,
+          duration: 0,
+          needs: [],
+          steps: [],
+        };
+      }
+      return {
+        id: key,
         name: label(j.name),
-        start: begins(j) - origin,
-        duration: ends(j) - begins(j),
+        start,
+        duration,
         needs: [],
-        steps: readSteps(j, stats),
-      }),
-    )
+        steps: readSteps(j, recorded, stats),
+      };
+    })
     .sort((a, b) => a.start - b.start);
   if (stats.omitted)
     notes.push(
       `${stats.omitted} step interval(s) overlap, fall outside a job or lack usable timing. Excluded from step cuts.`,
     );
   const linked = linkJobs(timed, options.workflow);
+  if (cancellations.size) {
+    // Hold the cancellation instant fixed, including when a parent gets faster.
+    // Downstream jobs can still depend on this zero-work milestone.
+    for (const job of linked.jobs) {
+      if (cancellations.has(job.id)) job.needs = [];
+    }
+    if (linked.model === 'needs') linked.model = 'partial';
+    notes.push(
+      `${cancellations.size} cancelled job(s) with no recorded runner or steps. ${waited}s of recorded intervals held fixed, including overlaps. Check runner availability.`,
+    );
+  }
   const data: Run = {
     format: 'runbend/v1',
     title: label(meta.name ?? meta.workflowName ?? jobs[0].workflow_name ?? 'Imported run'),

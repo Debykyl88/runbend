@@ -76,3 +76,15 @@ test('invalid inputs are rejected before network access', async () => {
     assert.equal(count, 0);
   }
 });
+
+test('an unassigned cancellation cannot be the recommended optimization', async () => {
+  const result = await analyzeAction(env, async (input, init) => {
+    if (!String(input).includes('/jobs?')) return request(input, init);
+    return Response.json({
+      total_count: 1,
+      jobs: [{ ...jobs.jobs[0], conclusion: 'cancelled', runner_id: 0, steps: [] }],
+    });
+  });
+  assert.match(result.outputs, /observed=42\nprojected=42\nsaved=0\nwork-saved=0/);
+  assert.match(result.summary, /cancelled.*40s.*fixed/i);
+});

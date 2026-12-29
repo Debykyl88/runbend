@@ -70,11 +70,12 @@ export function chart(s: Session) {
         const critical = time.slack === 0;
         const shifted = job.start > time.start;
         const after = time.finish - time.start;
-        const tip = `${job.name} · ${clock(time.start)} – ${clock(time.finish)} · ${critical ? 'Critical path' : `${duration(time.slack)} slack`}`;
+        const name = compact(job.name);
+        const timing = `${clock(time.start)} – ${clock(time.finish)} · ${critical ? 'Critical path' : `${duration(time.slack)} slack`}`;
         return html`<div class="lane grid-row ${selected ? 'active' : ''} ${critical ? 'critical' : ''}">
           <div class="lane-label">
-            <button type="button" class="lane-pick" data-action="pick" data-value="${i}" aria-pressed="${selected ? 'true' : 'false'}" title="${tip}" aria-label="${tip}">
-              <span class="lane-dot"></span><span class="ellipsis">${compact(job.name)}</span>
+            <button type="button" class="lane-pick" data-action="pick" data-value="${i}" aria-pressed="${selected ? 'true' : 'false'}" title="${job.name} · ${timing}" aria-label="${name} · ${timing}">
+              <span class="lane-dot"></span><span class="ellipsis">${name}</span>
             </button>
           </div>
           <div class="track" aria-hidden="true">
@@ -117,6 +118,8 @@ export function explanation(s: Session) {
   const { projection: p } = s.result;
   const joined = s.graph.nodes.filter((_, i) => s.base.times[i].slack > 0 && p.times[i].slack === 0);
   const during = p.workSaved - p.saved;
+  if (!p.workSaved && s.mode === 'experiment' && s.ids.length === 1 && !s.step && !s.job.duration)
+    return html`<strong>No recorded job time</strong><p>This job has zero seconds of work to cut. Check Timing model for notes or choose another job.</p>`;
   if (!p.workSaved)
     return html`<strong>Original timing</strong><p>Increase the cut or choose a longer step to see a change in whole seconds.</p>`;
   if (!p.saved) {

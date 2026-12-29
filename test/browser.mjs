@@ -232,6 +232,25 @@ try {
   await upload('{');
   await page.getByText('Invalid JSON.', { exact: false }).waitFor();
   await page.keyboard.press('Escape');
+  await upload(await readFile(new URL('../examples/cancelled-before-start.json', import.meta.url)));
+  await page.locator('#modal').waitFor({ state: 'hidden' });
+  const stopped = page.getByRole('button', { name: /Tests on macOS with Node 26 · 15:02/ });
+  assert.match((await stopped.getAttribute('title')) ?? '', /Tests on macos-latest/);
+  await stopped.click();
+  assert.match(await text('#insight'), /No recorded job time/);
+  await audit();
+  assert.equal(await text('.saved-metric strong'), '0s');
+  await page.locator('#details summary').click();
+  assert.match(await text('#details'), /cancelled.*902s.*fixed/i);
+  await page.locator('#details summary').click();
+  await action('target');
+  await page.locator('#cap').selectOption('100');
+  await page.locator('#deadline').fill('10m');
+  await page.locator('#deadline').press('Enter');
+  assert.match(await text('.plan-summary'), /15m 2s/);
+  const localWait = JSON.parse(await readFile(await download('json'), 'utf8'));
+  const mark = localWait.jobs.find((job) => job.id === '162572162547');
+  assert.deepEqual([mark.start, mark.duration, mark.needs], [902, 0, []]);
   const unsafe = '</script><img src=x onerror=alert(1)> & " $&';
   const big = {
     format: 'runbend/v1',

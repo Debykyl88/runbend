@@ -1,0 +1,46 @@
+{
+  "name": "CI",
+  "run_started_at": "2026-12-29T14:47:37Z",
+  "run_attempt": 1,
+  "total_count": 5,
+  "jobs": [
+    {
+      "id": 162572162007,
+      "name": "Offline browser",
+      "conclusion": "success",
+      "started_at": "2026-12-29T14:47:45Z",
+      "completed_at": "2026-12-29T14:48:11Z"
+    },
+    {
+      "id": 162572162489,
+      "name": "Tests on windows-latest with Node 24",
+      "conclusion": "success",
+      "started_at": "2026-12-29T14:47:40Z",
+      "completed_at": "2026-12-29T14:48:06Z"
+    },
+    {
+      "id": 162572162547,
+      "name": "Tests on macos-latest with Node 26",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": [],
+      "started_at": "2026-12-29T14:47:37Z",
+      "completed_at": "2026-12-29T15:02:39Z"
+    },
+    {
+      "id": 162572162605,
+      "name": "Tests on ubuntu-latest with Node 22",
+      "conclusion": "success",
+      "started_at": "2026-12-29T14:47:45Z",
+      "completed_at": "2026-12-29T14:47:56Z"
+    },
+    {
+      "id": 162581644236,
+      "name": "Publish viewer",
+      "conclusion": "skipped",
+      "started_at": "2026-12-29T15:02:40Z",
+      "completed_at": "2026-12-29T15:02:40Z"
+    }
+  ]
+}

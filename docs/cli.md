@@ -22,7 +22,7 @@ node runbend.mjs https://github.com/vitejs/vite/actions/runs/52150544006 --snaps
 node runbend.mjs vite.json --step "Test serve" --percent 50 --markdown
 ```
 
-A URL with `/attempts/2` selects attempt 2. A plain run URL uses the latest attempt when requested. A job link selects its containing run. Reruns can have fewer jobs than the original.
+A URL with `/attempts/2` selects attempt 2. A plain run URL uses the latest attempt when requested. A job link selects its containing run. A rerun can omit jobs or include jobs with timestamps from an earlier attempt. In that case the measured span can include idle time between attempts. Compare full attempts when testing changes.
 
 The CLI requests run metadata, all pages of that attempt's jobs and the workflow file at the reported head SHA. It never requests logs. The hosted viewer makes the same requests anonymously. Only `https://github.com` run URLs are supported.
 
@@ -61,6 +61,23 @@ node runbend.mjs --series first.json next.json --step "Install" --percent 25 --c
 - `--markdown` includes the selected name. `--csv` contains numeric measurements and one-based row positions. Only the built-in demo includes public run numbers. Even unnamed timings may be sensitive.
 
 For a chart, open the same files together in the [series viewer](https://chidori31.github.io/runbend/series/) or the [offline download](https://github.com/chidori31/runbend/releases/latest/download/runbend-series.zip). The viewer uses the same calculation and CSV format.
+
+## When a cancelled job never got a runner
+
+[One Runbend attempt](https://github.com/chidori31/runbend/actions/runs/52544963177/attempts/1) lists **902 seconds** between the macOS job's start and cancellation. The [runner annotation](https://github.com/chidori31/runbend/actions/runs/52544963177/job/162572162547) says no runner acquired it. Windows and the browser ran for 26 seconds each, Linux for 11. That leaves **63 seconds of work** across the three jobs and **15:02** on the clock.
+
+Replay the [trimmed jobs response](../examples/cancelled-before-start.json) from a checkout. Only the cancelled job retains its runner and step fields.
+
+```sh
+node dist/runbend.mjs examples/cancelled-before-start.json --job 162572162547 --percent 50
+node dist/runbend.mjs examples/cancelled-before-start.json --target 10m --cap 100 --json
+```
+
+The first command saves zero seconds. The second exits with code 2 because the earliest modeled finish remains 902 seconds. Investigate runner availability before tuning tests.
+
+On raw imports, a cancelled job with no recorded runner ID, name or steps becomes a fixed point at cancellation. It contributes zero work. Earlier jobs cannot move that point, and later jobs can still depend on it. Waits can overlap. An export that omits runner and step details may be ambiguous. Prefer the full REST response. A recorded runner or step keeps the original interval.
+
+Existing snapshots carry the model used at export. For an older snapshot containing such a cancellation, import the original attempt again with v0.3.0 or later.
 
 ## Private projects
 
