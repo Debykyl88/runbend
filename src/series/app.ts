@@ -25,6 +25,9 @@ const viteTargets = sharedTargets(vite);
 const cut = get<HTMLInputElement>('cut');
 const target = get<HTMLSelectElement>('target');
 const open = get<HTMLButtonElement>('open');
+const choose = get<HTMLButtonElement>('choose');
+const guide = get<HTMLDetailsElement>('start');
+const language = get<HTMLAnchorElement>('language');
 const files = get<HTMLInputElement>('files');
 const restore = get<HTMLButtonElement>('restore');
 const bars = get('bars');
@@ -226,8 +229,8 @@ const messages: Record<SeriesInputError['code'], string> = {
     'Одна попытка GitHub встречается дважды. Уберите повторы.',
   ),
   format: t(
-    'Use runbend/v1 files from --snapshot.',
-    'Выберите файлы runbend/v1, полученные с помощью --snapshot.',
+    'Use runbend/v1 files from Export → Timing snapshot or the CLI flag --snapshot.',
+    'Нужны файлы runbend/v1 из меню Export → Timing snapshot или из CLI с флагом --snapshot.',
   ),
   common: t(
     'No unique job or shared step appears in every run.',
@@ -235,27 +238,43 @@ const messages: Record<SeriesInputError['code'], string> = {
   ),
 };
 
-open.addEventListener('click', () => files.click());
+guide.addEventListener('toggle', () => {
+  language.hash = guide.open ? 'start' : '';
+});
+get('pair').addEventListener('click', () => {
+  // The download is always the same public sample, even after importing local files.
+  download(
+    new Blob([JSON.stringify(fixtures.runs.slice(0, 2))], { type: 'application/json' }),
+    'vite-pair.json',
+  );
+});
+for (const trigger of [open, choose]) trigger.addEventListener('click', () => files.click());
 files.addEventListener('change', async () => {
   if (!files.files?.length) return;
   const chosen = Array.from(files.files);
   files.value = '';
-  open.disabled = restore.disabled = true;
+  const feedback = get('feedback');
+  feedback.textContent = '';
+  open.disabled = choose.disabled = restore.disabled = true;
   try {
     const loaded = await snapshots(chosen);
     graphs = loaded.graphs;
     targets = loaded.targets;
+    guide.open = false;
     toggleData();
+    target.focus({ preventScroll: true });
+    get('lab').scrollIntoView({ block: 'start' });
   } catch (error) {
-    get('feedback').textContent =
+    feedback.textContent =
       error instanceof SeriesInputError
         ? messages[error.code]
         : t(
             'Could not read the selection. Check that each file contains valid snapshots.',
             'Не удалось открыть выбранные файлы. Проверьте формат каждого снимка.',
           );
+    feedback.scrollIntoView({ block: 'nearest' });
   } finally {
-    open.disabled = restore.disabled = false;
+    open.disabled = choose.disabled = restore.disabled = false;
   }
 });
 restore.addEventListener('click', () => {
@@ -288,6 +307,10 @@ for (const control of document.querySelectorAll<HTMLElement>('[data-case]')) {
     if (location.protocol !== 'file:') history.replaceState(null, '', `#${key}`);
   });
 }
-window.addEventListener('hashchange', () => showCase(location.hash.slice(1)));
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#start') guide.open = true;
+  else showCase(location.hash.slice(1));
+});
 toggleData();
+guide.open = location.hash === '#start';
 get('lab').hidden = false;

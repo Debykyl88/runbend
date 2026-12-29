@@ -57,6 +57,16 @@ node dist/runbend.mjs https://github.com/vitejs/vite/actions/runs/52250114404/at
 
 ## Bring your own runs
 
+### In a browser
+
+Open the [import guide](https://chidori31.github.io/runbend/series/#start) and choose **Save example JSON**. Use **Choose files** to open `vite-pair.json` on the same page. This one file contains runs #34831 and #34832. Set **Job or step** to the exact step `Test serve` and keep the reduction at 50%. The two savings estimates are 39 and 40 seconds. The median is 39.5 seconds.
+
+For your own data, [load a run](https://chidori31.github.io/runbend/) and use **Export → Timing snapshot**. Save each run under a different name. Repeat for another completed run of the same workflow, then choose the files together in the import guide. A timing snapshot contains the original data. Applied cuts and pinned comparisons stay in the viewer.
+
+### In a terminal
+
+If you downloaded the practice pair, try `node runbend.mjs --series vite-pair.json --step "Test serve"` offline with the [single-file CLI](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs). Both paths use the same timings and round the cut down per job.
+
 Export two or more completed attempts with the [CLI](../cli.md). Use a new destination for each file.
 
 ```sh

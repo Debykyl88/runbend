@@ -32,7 +32,7 @@ These are simulations using [recorded timings](src/input/sample.json). [Try all 
 
 We tried the macOS change on the [next 11 comparable Vite runs](https://chidori31.github.io/runbend/series/). The median projected saving was **52 seconds**. Twice it was zero. Halving the exact [Test serve step](https://chidori31.github.io/runbend/series/#step) across all six jobs saved an estimated 31–46 seconds on every run.
 
-[**Compare your own snapshots →**](https://chidori31.github.io/runbend/series/) Open 2–40 `runbend/v1` snapshots together. Choose a job or step, then export a chart or CSV. Your files stay in the tab. [Sample and method](docs/series/)
+[**Compare your own runs →**](https://chidori31.github.io/runbend/series/#start) In the viewer, choose **Export → Timing snapshot** for each run. Open 2–40 snapshots together, choose a job or step and export a chart or CSV. Your files stay in the tab. The import guide includes two Vite runs in one JSON file. [Sample and method](docs/series/)
 
 Reproduce the 11-run estimate offline with [one CLI file](https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs) and Node.js 22.18+.
 

@@ -18,6 +18,15 @@ export async function verifySeries(page, audit) {
     execFileSync(process.execPath, [bin, '--series', ...args, '--csv'], { encoding: 'utf8', input });
   const publicCSV = bundledCSV(['--demo', '--step', 'Test serve']);
   const files = page.locator('#files');
+  const practiceFile = async () => {
+    const ready = page.waitForEvent('download');
+    await page.locator('#pair').press('Enter');
+    const archive = await ready;
+    assert.equal(archive.suggestedFilename(), 'vite-pair.json');
+    const contents = JSON.parse(await readFile(await archive.path(), 'utf8'));
+    assert.deepEqual(contents, sample.slice(0, 2));
+    return fileJSON(contents, archive.suggestedFilename());
+  };
   const csv = async () => {
     const ready = page.waitForEvent('download');
     await page.locator('#csv').click();
@@ -73,6 +82,10 @@ export async function verifySeries(page, audit) {
     assert.equal(localCSV.trim().split('\n').length, 3);
     assert.match(localCSV, /1,,50,/);
     assert.ok(!(await page.evaluate(() => location.href)).includes('private'));
+    // Saving the example after a private import still returns the public Vite pair.
+    await page.locator('#start summary').click();
+    await practiceFile();
+    await page.locator('#start summary').click();
     await files.setInputFiles(fileJSON([sample[0], sample[0]]));
     await page.locator('#feedback').waitFor();
     assert.equal(await page.locator('#bars button').count(), 2);
@@ -93,6 +106,28 @@ export async function verifySeries(page, audit) {
     await page.goto(`${url.href}#step`);
     await page.waitForFunction(() => document.querySelector('#hits').textContent === '11 / 11');
     assert.match(await text('median'), /^40/);
+    await page.goto(`${url.href}#start`);
+    await page.locator('#pair').waitFor();
+    await audit();
+    await files.setInputFiles(fileJSON({}));
+    await page.locator('#feedback').waitFor();
+    assert.ok(
+      await page.locator('#feedback').evaluate((node) => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return top >= -1 && bottom <= innerHeight + 1;
+      }),
+    );
+    assert.equal(await page.locator('#bars button').count(), 11);
+    const pair = await practiceFile();
+    const picker = page.waitForEvent('filechooser');
+    await page.locator('#choose').press('Enter');
+    await (await picker).setFiles(pair);
+    await page.locator('#restore').waitFor();
+    assert.equal(await page.locator('#pair').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'target');
+    await page.locator('#target').selectOption({ label: 'Test serve' });
+    assert.equal(await text('median'), path ? '39,5 с' : '39.5s');
+    assert.equal(await csv(), bundledCSV(['-', '--step', 'Test serve'], pair.buffer));
   }
   process.stdout.write(
     'Series passed both languages, offline uploads, chart, estimates, CSV and axe checks.\n',

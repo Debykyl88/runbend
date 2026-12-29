@@ -84,7 +84,7 @@ export async function publishSeries(notices) {
 <body>
 <header>
  <a class="brand" href="${website}"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#141619"/><path fill="none" stroke="#c4f768" stroke-width="3.5" d="M5 8h13l4 4-4 4H9M4 16h2M5 24h8l5-5m4 0 5 5"/></svg>Runbend</a>
- <nav>${ru ? '<a lang="en" href="../">English</a>' : '<a lang="ru" href="ru/">По-русски</a>'}<a href="${project}">GitHub ↗</a></nav>
+ <nav>${ru ? '<a id="language" lang="en" href="../">English</a>' : '<a id="language" lang="ru" href="ru/">По-русски</a>'}<a href="${project}">GitHub ↗</a></nav>
 </header>
 <main>
  <div id="intro">
@@ -102,6 +102,30 @@ export async function publishSeries(notices) {
      <input id="files" type="file" multiple hidden accept=".json,application/json" aria-label="${t('Select snapshots', 'Выбрать снимки')}">
    </div>
   </div>
+  <details id="start">
+   <summary>${t('How do I get snapshots?', 'Где взять снимки?')}</summary>
+   <div class="guide">
+    <div class="practice">
+     <h3>${t('Try two Vite runs', 'Попробуйте на двух запусках Vite')}</h3>
+     <p>${t('Save the example and open that one JSON file here. It contains runs #34831 and #34832.', 'Сохраните пример и откройте здесь один файл JSON. Внутри два запуска, № 34831 и № 34832.')}</p>
+     <button id="pair" type="button">${t('Save example JSON', 'Скачать пример JSON')} ↓</button>
+     <p>${t('Select the', 'Выберите шаг')} <strong>Test serve</strong> ${t('step at 50%. Expect savings of 39s and 40s, with a median of 39.5s.', 'и оставьте 50 %. Прогноз выигрыша составит 39 и 40 с, медиана — 39,5 с.')}</p>
+    </div>
+    <div class="own">
+     <h3>${t('Bring your own runs', 'Добавьте свои запуски')}</h3>
+     <ol>
+      <li>${t('Open the', 'Откройте')} <a href="${website}" target="_blank" rel="noopener noreferrer">${t('single-run viewer', 'анализ одного запуска')} ↗</a>. ${t('Choose', 'Нажмите')} <strong>Load run</strong>, ${t('paste a completed public GitHub Actions run URL and choose', 'вставьте ссылку на завершённый публичный запуск GitHub Actions и нажмите')} <strong>Analyze run</strong>.</li>
+      <li>${t('Choose', 'Выберите')} <strong>Export → Timing snapshot</strong>. ${t('Save each run under a different name. Repeat for another run of the same workflow.', 'Дайте файлу уникальное имя. Повторите для другого запуска того же процесса CI.')}</li>
+      <li>${t('Return here and select all the snapshots together. Check the dependency models before comparing results.', 'Вернитесь сюда и выберите все снимки сразу. Перед сравнением проверьте модели зависимостей.')}</li>
+     </ol>
+     <p><a href="${project}/blob/main/docs/cli.md#try-your-own-runs">${t('Use the CLI', 'Сохранить через CLI')}</a> · <a href="${project}/blob/main/docs/cli.md#private-projects">${t('Private repositories', 'Закрытые репозитории')}</a></p>
+    </div>
+   </div>
+   <div class="use-snapshots">
+    <p>${t('Select 2–40 runbend/v1 snapshots, up to 16 MiB total. Separate files and JSON arrays both work. Your files stay in this tab.', 'Выберите 2–40 снимков runbend/v1 общим размером до 16 МиБ. Подойдут отдельные файлы и массивы JSON. Данные останутся в этой вкладке.')}</p>
+    <button id="choose" type="button">${t('Choose files', 'Выбрать файлы')}</button>
+   </div>
+  </details>
   <p role="alert" id="feedback"></p>
   <div id="panel">
    <div class="controls">
@@ -129,11 +153,9 @@ export async function publishSeries(notices) {
     <tbody id="rows"></tbody>
    </table></div>
   </details>
-  <details><summary>${t('Use your own CI runs', 'Как добавить свои запуски')}</summary>
-    <p>${t('Export completed attempts with the', 'Сохраните завершённые попытки с помощью')} <a href="${project}/blob/main/docs/cli.md">Runbend CLI</a>. ${t('Choose a different file for each run.', 'Задайте каждому запуску своё имя файла.')}</p>
-    <code class="command">node runbend.mjs &lt;run-url&gt; --snapshot first.json</code>
-    <p>${t('Select 2–40 runbend/v1 snapshots, 16 MiB total, as separate files or arrays. Use comparable workflows. Jobs must be unique by exact name in every run. Step targets include every exact match across jobs. Numbers follow input order.', 'Выберите от 2 до 40 снимков runbend/v1 общим размером до 16 МиБ. Подойдут отдельные файлы или массивы. Берите сопоставимые запуски. Название задачи должно встречаться ровно один раз в каждом запуске. Для шага учитываются все точные совпадения. Нумерация соответствует порядку загрузки.')}</p>
-    <p>${t('Files stay in this tab. The CSV contains numbers only. Reload to clear your runs.', 'Данные остаются в этой вкладке. CSV содержит только числа. Перезагрузка страницы очищает ваши данные.')}</p>
+  <details><summary>${t('What counts toward the result?', 'Что входит в расчёт?')}</summary>
+    <p>${t('Job names must be unique in every run. Step targets include every exact match across jobs. Each run contributes one value to the median, even if the saving is zero.', 'Название задачи должно быть уникальным в каждом запуске. Для шага учитываются все точные совпадения во всех задачах. В медиану входит результат каждого запуска, включая нулевой выигрыш.')}</p>
+    <p>${t('Numbers follow input order. The CSV contains numbers only. Reload to clear your runs.', 'Нумерация соответствует порядку загрузки. CSV содержит только числа. Перезагрузка страницы очищает ваши данные.')}</p>
   </details>
  </section>
  ${body}
