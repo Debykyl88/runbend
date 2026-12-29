@@ -7,6 +7,7 @@
 - Export the same numeric CSV from the viewer and CLI. The viewer also exports a chart. The CLI supports Markdown, `runbend/series-v1` JSON and a `runbend/targets-v1` list. Single-run and paired report formats are unchanged.
 - Count [a cancellation with no recorded runner or steps](docs/cli.md#when-a-cancelled-job-never-got-a-runner) as a fixed wait when importing GitHub jobs. This keeps all 902 seconds of a real runner delay on the clock and avoids recommending a cut to work that never ran.
 - Match the accessible names of timeline buttons to their visible job labels. The original job names remain in the tooltips.
+- Open the multi-run viewer from either import tab. The [Simplified Chinese guide](README.zh-CN.md) reproduces the Vite timings, and the start page links to a worked example with JavaScript disabled.
 
 ## 0.2.0
 

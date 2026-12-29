@@ -1,5 +1,5 @@
 import { reference } from '../input/url.ts';
-import { assumption, models, project, summary } from '../report.ts';
+import { assumption, models, project, summary, website } from '../report.ts';
 import { comparison } from './compare.ts';
 import { controls, ideas } from './controls.ts';
 import { html } from './html.ts';
@@ -74,6 +74,7 @@ export function page(s: Session) {
   <footer>
     <span>${icon('pulse', 17)}Computed in your browser</span>
     <div><button data-action="example">Example</button><button data-action="method">Method</button>
+      <a href="${website}series/" target="_blank" rel="noopener noreferrer">Compare runs</a>
       <a href="${project}/blob/main/docs/cli.md" target="_blank" rel="noreferrer">CLI</a>
       <a href="${project}/issues" target="_blank" rel="noreferrer">Feedback ${icon('external', 12)}</a>
     </div>
@@ -113,7 +114,10 @@ export function loader(local = false) {
       <div class="dialog-error" role="alert"></div><button class="btn primary" type="submit">Analyze run ${icon('arrow')}</button>
     </form>`
     }
-    <button class="text-btn" type="button" data-action="example">Open the Vite example</button>`,
+    <div class="more-runs">
+      <button class="text-btn" type="button" data-action="example">Open the Vite example</button>
+      <a href="${website}series/" target="_blank" rel="noopener noreferrer">Compare 2–40 snapshots ${icon('external', 13)}</a>
+    </div>`,
   );
 }
 

@@ -4,7 +4,7 @@
 
 Runbend воспроизводит завершённый запуск CI. Вы меняете длительность одной задачи, нескольких задач или отдельного шага и сразу видите, когда закончится вся сборка. Можно начать с цели, например «уложиться в четыре минуты», и найти план с минимальной суммой сокращений.
 
-[**Открыть демо →**](https://chidori31.github.io/runbend/) · [Скачать автономную версию](https://github.com/chidori31/runbend/releases/latest/download/runbend.html) · [English](README.md)
+[**Открыть демо →**](https://chidori31.github.io/runbend/) · [Скачать автономную версию](https://github.com/chidori31/runbend/releases/latest/download/runbend.html) · [English](README.md) · [简体中文](README.zh-CN.md)
 
 [![Прогноз для CI Vite. При ускорении задачи Windows вдвое сборка занимает 6:16. При таком же ускорении macOS она занимает 3:38.](docs/compare.png)](https://chidori31.github.io/runbend/#demo=vite&job=161260266265&cut=50&a_job=161260266313&a_cut=50)
 

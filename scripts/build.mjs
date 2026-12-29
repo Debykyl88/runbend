@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { chmod, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build, transform } from 'esbuild';
+import { website } from '../src/report.ts';
 import { publishNote } from './field-note.mjs';
 import { publishSeries } from './series.mjs';
 
@@ -51,6 +52,25 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
+// Only list public pages. Scenario links and imported runs stay out of the sitemap.
+const paths = ['', '98-seconds/', '98-seconds/ru/', 'series/', 'series/ru/'];
+const entries = [];
+for (const path of paths) {
+  const url = website + path;
+  const html = await utf(`dist/site/${path}index.html`);
+  if (!html.includes(`<link rel="canonical" href="${url}">`)) {
+    throw new Error(`Missing canonical URL for ${url}`);
+  }
+  entries.push(`  <url><loc>${url}</loc></url>`);
+}
+await writeFile(
+  'dist/site/sitemap.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`,
+);
+// Public IndexNow verification for /runbend/. The build makes no submissions.
+const ownership = '67b0c0ecd99844d1bf78053226d5fb31';
+await writeFile(`dist/site/${ownership}.txt`, ownership);
+
 // Resolve the same YAML ESM entry point as the viewer. Keep Node built-ins native.
 await build({
   ...shared,

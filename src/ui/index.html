@@ -7,6 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none';">
   <title>Runbend · GitHub Actions time simulator</title>
+  <link rel="canonical" href="https://chidori31.github.io/runbend/">
+  <meta property="og:url" content="https://chidori31.github.io/runbend/">
+  <meta property="og:type" content="website">
   <meta name="description" content="Try a faster job or set a deadline. See which GitHub Actions changes actually shorten your CI run. A local, interactive timeline with no sign-in.">
   <meta property="og:title" content="Runbend · What if this CI job took half the time?">
   <meta property="og:description" content="Replay a completed GitHub Actions run. Compare step savings or find a minimum total cut for your deadline.">
@@ -17,10 +20,28 @@
 </head>
 <body>
   <header id="nav"></header>
-  <main class="wrap" id="app"></main>
+  <main class="wrap">
+    <div id="app"></div>
+    <noscript>
+      <section class="offline-guide" aria-labelledby="guide-title">
+        <p>Runbend · CI replay</p>
+        <h1 id="guide-title">Which GitHub Actions job is worth speeding up?</h1>
+        <p>Interactive replay needs JavaScript. No linked run or saved report has been loaded. The figures below come from a public example.</p>
+        <h2>One Vite workflow, two estimates</h2>
+        <p>Halving the Windows job removes 98 seconds of work. The workflow would still finish at <strong>6:16</strong> because the tests on macOS finish last. Halving macOS alone would move the finish to <strong>3:38</strong>.</p>
+        <ul>
+          <li><a href="https://chidori31.github.io/runbend/98-seconds/">Try all four combinations without JavaScript</a></li>
+          <li><a href="https://chidori31.github.io/runbend/series/">See the next 11 Vite runs</a></li>
+        </ul>
+        <h2>Try it from a terminal</h2>
+        <p>Download <a href="https://github.com/chidori31/runbend/releases/latest/download/runbend.mjs">runbend.mjs</a> and use Node.js 22.18 or later. This command works offline.</p>
+        <pre><code>node runbend.mjs --series --demo --step "Test serve"</code></pre>
+        <p><a href="https://github.com/chidori31/runbend">Source and documentation</a> · <a lang="ru" href="https://github.com/chidori31/runbend/blob/main/README.ru.md">По-русски</a> · <a lang="zh-CN" href="https://github.com/chidori31/runbend/blob/main/README.zh-CN.md">简体中文</a></p>
+      </section>
+    </noscript>
+  </main>
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
   <div id="toast" role="status" hidden></div>
-  <noscript>Enable JavaScript to replay a run, or use the Runbend command line.</noscript>
   <script id="seed" type="application/json">{}</script>
   <script>/*__SCRIPT__*/</script>
 </body>

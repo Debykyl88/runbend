@@ -1,3 +1,44 @@
+.offline-guide {
+  max-width: 46rem;
+  margin: clamp(24px, 7vw, 88px) auto;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.offline-guide p,
+.offline-guide ul {
+  margin: 14px 0;
+  font-size: 16px;
+}
+.offline-guide p:first-child {
+  color: var(--lime);
+  font-family: var(--mono);
+}
+.offline-guide h1,
+.offline-guide h2,
+.offline-guide strong {
+  color: var(--ink);
+}
+.offline-guide h2 {
+  margin-top: 32px;
+  font-size: 20px;
+}
+.offline-guide ul {
+  padding-left: 1.3em;
+}
+.offline-guide a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.offline-guide pre {
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
 #details {
   color: var(--muted);
   font-size: 13px;
@@ -146,7 +187,8 @@ footer span {
   gap: 7px;
 }
 footer > div {
-  gap: 20px;
+  gap: 12px 20px;
+  flex-wrap: wrap;
 }
 footer a {
   gap: 4px;
@@ -248,6 +290,21 @@ dialog::backdrop {
 .dialog-body > .text-btn {
   display: flex;
   margin: 20px auto 0;
+}
+.more-runs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.more-runs > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: inherit;
 }
 .dialog-body a {
   gap: 6px;

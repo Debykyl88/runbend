@@ -4,7 +4,7 @@
 
 Runbend replays a completed CI run. Shorten a job or step and watch the bottleneck move. Or give it a deadline and get a plan with the smallest total cut in job time.
 
-[**Try the interactive demo →**](https://chidori31.github.io/runbend/) · [Download offline HTML](https://github.com/chidori31/runbend/releases/latest/download/runbend.html) · [CLI](docs/cli.md) · [GitHub Action](docs/action.md) · [По-русски](README.ru.md)
+[**Try the interactive demo →**](https://chidori31.github.io/runbend/) · [Download offline HTML](https://github.com/chidori31/runbend/releases/latest/download/runbend.html) · [CLI](docs/cli.md) · [GitHub Action](docs/action.md) · [По-русски](README.ru.md) · [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/chidori31/runbend/actions/workflows/ci.yml/badge.svg)](https://github.com/chidori31/runbend/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-30343b)](LICENSE)

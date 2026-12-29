@@ -25,6 +25,22 @@ try {
   const action = (name) => page.locator(`[data-action="${name}"]`).first().click();
   const text = (selector) => page.locator(selector).innerText();
   const here = new URL('../dist/site/index.html', import.meta.url).href;
+  const seriesUrl = 'https://chidori31.github.io/runbend/series/';
+  const staticPage = await browser.newPage({
+    javaScriptEnabled: false,
+    offline: true,
+    viewport: { width: 320, height: 720 },
+  });
+  staticPage.setDefaultTimeout(5000);
+  staticPage.on('request', (req) => {
+    if (req.url().startsWith('http')) external.push(req.url());
+  });
+  await staticPage.goto(here);
+  assert.match(await staticPage.locator('h1').innerText(), /GitHub Actions/);
+  assert.match(await staticPage.locator('main').innerText(), /98 seconds/);
+  assert.equal(await staticPage.getByRole('link', { name: /11 Vite/ }).getAttribute('href'), seriesUrl);
+  assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await staticPage.close();
   const audit = async () => {
     if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(axe);
     const violations = await page.evaluate(async () => {
@@ -102,6 +118,16 @@ try {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator('.lane').count(), 9);
   assert.equal(await text('.saved-metric strong'), '2m 38s');
+  assert.equal(await page.locator('footer a[href$="/series/"]').getAttribute('href'), seriesUrl);
+  await action('load');
+  for (const mode of ['url', 'local']) {
+    await action(mode);
+    const bridge = page.getByRole('link', { name: /Compare 2–40 snapshots/ });
+    assert.equal(await bridge.getAttribute('href'), seriesUrl);
+    assert.equal(await bridge.getAttribute('target'), '_blank');
+    assert.match((await bridge.getAttribute('rel')) ?? '', /noreferrer/);
+  }
+  await action('close');
   await widths();
   await audit();
   await page.goto(`${here}#demo=vite&job=161260266313&cut=50`);
